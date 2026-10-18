@@ -1,0 +1,30 @@
+name: Windows build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build application and test entry points
+        shell: powershell
+        run: |
+          .\build.cmd
+          if ($LASTEXITCODE -ne 0) { throw 'Application build failed.' }
+          $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $sources = @((Get-ChildItem src,tests -Filter '*.cs').FullName)
+          $references = @('/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Net.Http.dll', '/r:System.Web.Extensions.dll', '/r:System.Security.dll', ('/r:' + $env:WINDIR + '\Microsoft.NET\Framework64\v4.0.30319\WPF\UIAutomationClient.dll'), ('/r:' + $env:WINDIR + '\Microsoft.NET\Framework64\v4.0.30319\WPF\UIAutomationTypes.dll'))
+          foreach ($entry in 'RegressionTests','PerformanceTests','OfflineSmoke','WarmOfflineTests') {
+            & $compiler /nologo /target:exe /platform:x64 /optimize+ /warnaserror+ ("/main:Ava.$entry") ("/out:$env:RUNNER_TEMP\Ava.$entry.exe") $references $sources
+            if ($LASTEXITCODE -ne 0) { throw "Compilation failed: $entry" }
+          }

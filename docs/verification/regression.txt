@@ -1,0 +1,16 @@
+PASS: custom glossary preserves URLs and email
+PASS: custom output wins over every built-in pass
+PASS: normalized duplicate glossary keys do not crash
+PASS: Retry retains English mode with the recorded audio
+PASS: Retry after provider failure retains audio language
+PASS: Settings blocks global record hotkeys
+PASS: Settings modal guard is reset after Cancel
+PASS: explicit English selection works without a held shortcut
+PASS: language preference survives isolated storage roundtrip
+PASS: English preview uses LTR while Persian preview retains RTL
+PASS: suggestion corrects only its selected occurrence and supports Undo fix
+PASS: stale suggestion cannot edit a changed note
+PASS: correction Undo uses native history without reapplying the correction
+PASS: manual editing invalidates correction history safely
+PASS: consecutive length-changing corrections undo one at a time
+Regression failures: 0

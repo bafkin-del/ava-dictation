@@ -1,0 +1,84 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Background Squircle Gradient (Cobalt into Deep Sapphire) -->
+    <radialGradient id="app-bg-grad" cx="50%" cy="24%" r="88%" fx="45%" fy="18%">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="35%" stop-color="#2563EB" />
+      <stop offset="72%" stop-color="#1D4ED8" />
+      <stop offset="100%" stop-color="#0B132B" />
+    </radialGradient>
+
+    <!-- Ambient Acoustic Halo behind Central Mark -->
+    <radialGradient id="app-halo" cx="50%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.3" />
+      <stop offset="60%" stop-color="#2563EB" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Outer Rim Border Gradient -->
+    <linearGradient id="app-rim" x1="128" y1="96" x2="896" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.8" />
+      <stop offset="35%" stop-color="#60A5FA" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#1E3A8A" stop-opacity="0.1" />
+    </linearGradient>
+
+    <!-- Diagonal Specular Glass Reflection -->
+    <linearGradient id="app-glass" x1="140" y1="120" x2="720" y2="700" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32" />
+      <stop offset="25%" stop-color="#FFFFFF" stop-opacity="0.08" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Acoustic Wave Crossbar Gradient -->
+    <linearGradient id="app-wave" x1="360" y1="596" x2="664" y2="596" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+
+    <!-- Master Shadow for Squircle Tile -->
+    <filter id="app-shadow" x="64" y="64" width="896" height="916" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="28" stdDeviation="36" flood-color="#020617" flood-opacity="0.6" />
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#0F172A" flood-opacity="0.35" />
+    </filter>
+
+    <!-- Symbol Drop Shadow for Dimensionality -->
+    <filter id="app-symbol-shadow" x="240" y="200" width="544" height="600" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#060D20" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <!-- Base App Squircle with Windows 11 Radius (196px on 768px box) -->
+  <g filter="url(#app-shadow)">
+    <rect x="128" y="96" width="768" height="768" rx="196" fill="url(#app-bg-grad)" />
+    <rect x="128" y="96" width="768" height="768" rx="196" stroke="url(#app-rim)" stroke-width="6" />
+  </g>
+
+  <!-- Ambient Acoustic Halo -->
+  <circle cx="512" cy="512" r="280" fill="url(#app-halo)" />
+
+  <!-- Diagonal Specular Glass Reflection -->
+  <path d="M 132 280 C 132 178, 212 98, 314 98 L 710 98 C 380 230, 150 480, 132 660 Z"
+        fill="url(#app-glass)" />
+
+  <!-- Master Logomark Symbol -->
+  <g filter="url(#app-symbol-shadow)">
+    <!-- Symmetrical Pure White A-Frame -->
+    <path d="M 316 736 L 498 276 C 504 260, 520 260, 526 276 L 708 736"
+          stroke="#FFFFFF"
+          stroke-width="78"
+          stroke-linecap="round"
+          stroke-linejoin="round" />
+
+    <!-- Acoustic Sine Wave Crossbar (Speech Frequency Vibration) -->
+    <!-- Oscillates from left leg through positive crest, center baseline, negative trough, to right leg -->
+    <path d="M 358 596 C 404 508, 468 508, 512 596 C 556 684, 620 684, 666 596"
+          stroke="url(#app-wave)"
+          stroke-width="52"
+          stroke-linecap="round"
+          fill="none" />
+
+    <!-- Voice Origin Node (Microphone diaphragm / speech center) -->
+    <circle cx="512" cy="400" r="22" fill="#FFFFFF" />
+  </g>
+</svg>

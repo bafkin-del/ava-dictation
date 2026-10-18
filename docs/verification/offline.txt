@@ -1,0 +1,4 @@
+PASS: explicit Persian -> bundled GPU model -> native insertion; 11.65 seconds.
+PASS: explicit English -> same offline model -> native English insertion.
+PASS: English recording Retry remains English after selecting Persian for the next recording.
+PASS: offline cancel releases worker/temp files; zero cloud HTTP calls.

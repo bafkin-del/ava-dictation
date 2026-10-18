@@ -1,0 +1,32 @@
+METRIC: baseline device GPU MiB=589
+METRIC: cold CLI 1 seconds=1.531
+METRIC: cold CLI 2 seconds=1.393
+METRIC: warm startup seconds=1.732
+METRIC: warm reuse 1 seconds=0.441
+METRIC: warm reuse 2 seconds=0.441
+PUBLIC SAMPLE cold 1: برای سیوینگ مانی باید یه باجات ماهانه داشته باشی و از خیدهای ایمپولز خودداری کنی.
+PUBLIC SAMPLE cold 2: برای سیوینگ مانی باید یه باجات ماهانه داشته باشی و از خیدهای ایمپولز خودداری کنی.
+PUBLIC SAMPLE warm first: برای سیوینگ مانی باید یه باجات ماهانه داشته باشی و از خیدهای ایمپولز خودداری کنی.
+PUBLIC SAMPLE warm repeat: برای سیوینگ مانی باید یه باجات ماهانه داشته باشی و از خیدهای ایمپولز خودداری کنی.
+METRIC: warm worker RAM MiB=335.2
+METRIC: warm loaded device GPU MiB=1545
+PASS: repeated warm inference reuses one process and matches the cold public-sample transcript.
+METRIC: warm English seconds=0.326
+METRIC: warm Persian after English seconds=0.440
+PASS: language and prompt are isolated per warm request.
+PASS: loopback-only listener, no default public root/inference route.
+PASS: persisted opt-in setting routes actual app recognition/insertion through the warm worker.
+PASS: disabling warm mode in Settings immediately unloads the worker and persists the choice.
+PASS: app close releases the warm model and process.
+METRIC: Small warm startup seconds=1.038
+METRIC: Small warm reuse seconds=0.395
+PASS: idle-unload policy retains at 60 seconds and actually releases after simulated 121 seconds.
+METRIC: Small reload after idle seconds=1.038
+METRIC: model switch Small to Large seconds=1.776
+PASS: model switch releases the old model; cancellation kills/releases; zero cloud calls.
+METRIC: after unload device GPU MiB=582
+PASS: Windows job kills the warm worker when its owning process crashes.
+METRIC: early idle callback setup seconds=1.082
+PASS: early idle callback reschedules cleanup instead of retaining the worker.
+METRIC: real idle timer setup seconds=1.210
+PASS: real two-minute wall-clock idle timer unloads the worker without app intervention.

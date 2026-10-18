@@ -1,0 +1,47 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Master Cobalt to Sky Gradient for the A-Frame -->
+    <linearGradient id="ava-mark-a" x1="120" y1="420" x2="392" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8" />
+      <stop offset="35%" stop-color="#2563EB" />
+      <stop offset="85%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#60A5FA" />
+    </linearGradient>
+
+    <!-- Master Acoustic Waveform Gradient -->
+    <linearGradient id="ava-mark-wave" x1="150" y1="340" x2="362" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="48%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+
+    <!-- Subtle Ambient Core Glow -->
+    <filter id="ava-mark-glow" x="156" y="156" width="200" height="200" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="16" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Ambient Glow Behind Core -->
+  <circle cx="256" cy="256" r="80" fill="#2563EB" opacity="0.16" filter="url(#ava-mark-glow)" />
+
+  <!-- Master Geometric A-Frame (Symmetrical, confident, modern) -->
+  <!-- Apex at (256, 104), Left foot at (136, 420), Right foot at (376, 420) -->
+  <path d="M 142 416 L 248 116 C 251.5 106, 260.5 106, 264 116 L 370 416"
+        stroke="url(#ava-mark-a)"
+        stroke-width="44"
+        stroke-linecap="round"
+        stroke-linejoin="round" />
+
+  <!-- Acoustic Sine Wave Crossbar (A - V - A Speech Frequency Pulse) -->
+  <!-- Crosses from left leg at (168, 336) to right leg at (344, 336) -->
+  <path d="M 166 336 C 192 284, 230 284, 256 336 C 282 388, 320 388, 346 336"
+        stroke="url(#ava-mark-wave)"
+        stroke-width="30"
+        stroke-linecap="round"
+        fill="none" />
+
+  <!-- Voice Focal Node (Microphone diaphragm / speech center) -->
+  <circle cx="256" cy="226" r="14" fill="#FFFFFF" />
+  <circle cx="256" cy="226" r="6" fill="#0284C7" />
+</svg>
