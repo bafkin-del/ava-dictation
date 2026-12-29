@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -53,14 +53,23 @@ namespace Ava {
       "what","whose","whom","whose","how","why","all","any","both","each","few","more","most","other","some","such","only","own","same","than","too","very","can","just","now",
       "one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","twenty","thirty","hundred","thousand","first","second","third",
       "today","tomorrow","yesterday","morning","evening","night","week","month","year","hour","minute","second","monday","tuesday","wednesday","thursday","friday","saturday","sunday","january","february","march","april","june","july","august","september","october","november","december",
-      "time","people","way","day","man","woman","child","children","world","life","hand","part","place","work","case","point","home","water","room","area","mother","father","friend","family","meeting","presentation","file","report","message","email","project","office","doctor","hospital","patient","clinic","medicine","health","please","thanks","hello","good","well","also","back","make","made","take","took","come","came","go","went","know","knew","think","thought","see","saw","get","got","give","gave","find","found","tell","told","ask","asked","need","needed","want","wanted","use","used","call","called","try","tried","leave","left","feel","felt","become","became","send","sent","receive","show","showed","help","helped","start","started","stop","stopped","continue","continued","keep","kept"
+      "time","people","way","day","man","woman","child","children","world","life","hand","part","place","work","case","point","home","water","room","area","mother","father","friend","family","meeting","presentation","file","report","message","email","project","office","doctor","hospital","patient","clinic","medicine","health","please","thanks","hello","good","well","also","back","make","made","take","took","come","came","go","went","know","knew","think","thought","see","saw","get","got","give","gave","find","found","tell","told","ask","asked","need","needed","want","wanted","use","used","call","called","try","tried","leave","left","feel","felt","become","became","send","sent","receive","show","showed","help","helped","start","started","stop","stopped","continue","continued","keep","kept","cold","sign","line","code","user","note","date","color","column","stock","hash","turn"
     };
+    private static readonly string[][] Contrasts={
+      new[]{"normal","abnormal"},new[]{"regular","irregular"},new[]{"stable","unstable"},new[]{"conscious","unconscious"},
+      new[]{"benign","malignant"},new[]{"acute","chronic"},new[]{"bilateral","unilateral"},new[]{"acidosis","alkalosis"},new[]{"continence","incontinence"},
+      new[]{"hypotension","hypertension"},new[]{"hypoglycemia","hyperglycemia"},new[]{"hypothyroidism","hyperthyroidism"},
+      new[]{"hypokalemia","hyperkalemia"},new[]{"hyponatremia","hypernatremia"},new[]{"hypocalcemia","hypercalcemia"},
+      new[]{"tachycardia","bradycardia"},new[]{"tachypnea","bradypnea"},new[]{"preoperative","postoperative"},new[]{"preeclampsia","eclampsia"}
+    };
+    private static readonly string[] DictionaryWords=Words.Concat(Contrasts.SelectMany(pair=>pair)).Distinct().ToArray();
+    private static readonly string[][] ContrastPrefixes={new[]{"hypo","hyper"},new[]{"tachy","brady"},new[]{"pre","post"}};
     private static readonly Regex Token=new Regex(@"[A-Za-z]{4,}",RegexOptions.Compiled);
     internal static List<Suggestion> Find(string text,string knownExtra,Dictionary<string,string[]> cache=null){
       var found=new List<Suggestion>();
       if(String.IsNullOrEmpty(text))return found;
-      var known=new HashSet<string>(Words.Concat(Common),StringComparer.OrdinalIgnoreCase);
-      if(!String.IsNullOrEmpty(knownExtra))foreach(string word in knownExtra.Split(new char[]{' ','\t','\r','\n',',','|'},StringSplitOptions.RemoveEmptyEntries))known.Add(word);
+      var known=new HashSet<string>(DictionaryWords.Concat(Common),StringComparer.OrdinalIgnoreCase);
+      if(!String.IsNullOrEmpty(knownExtra))foreach(Match word in Token.Matches(knownExtra))known.Add(word.Value);
       foreach(Match match in Token.Matches(text)){
         string token=match.Value;
         if(token==token.ToUpperInvariant())continue;
@@ -76,15 +85,34 @@ namespace Ava {
     }
     internal static List<string> Suggest(string token){
       string lower=token.ToLowerInvariant();
+      if(DictionaryWords.Contains(lower))return new List<string>();
       var near=new List<string>();
       var far=new List<string>();
-      foreach(string word in Words){
+      foreach(string word in DictionaryWords){
+        if(ChangesContrast(lower,word))continue;
         int distance=Distance(word,lower);
         if(distance==1)near.Add(word);
         else if(distance==2&&word[0]==lower[0])far.Add(word);
       }
       var options=new List<string>(near);options.AddRange(far);
       return options.Distinct().Take(3).ToList();
+    }
+    private static bool ChangesContrast(string input,string candidate){
+      foreach(string[] pair in Contrasts){
+        if((candidate==pair[0]&&Distance(pair[1],input)<=1)||
+           (candidate==pair[1]&&Distance(pair[0],input)<=1))return true;
+        // An intact clinical prefix disambiguates a typo in the suffix. The
+        // whole-word pair restricts this rule to corresponding conditions.
+        if((candidate==pair[0]&&OppositePrefix(input,pair[1],pair[0]))||
+           (candidate==pair[1]&&OppositePrefix(input,pair[0],pair[1])))return true;
+      }
+      return false;
+    }
+    private static bool OppositePrefix(string input,string same,string opposite){
+      foreach(string[] prefixes in ContrastPrefixes)
+        if((same.StartsWith(prefixes[0],StringComparison.Ordinal)&&opposite.StartsWith(prefixes[1],StringComparison.Ordinal)&&input.StartsWith(prefixes[0],StringComparison.Ordinal))||
+           (same.StartsWith(prefixes[1],StringComparison.Ordinal)&&opposite.StartsWith(prefixes[0],StringComparison.Ordinal)&&input.StartsWith(prefixes[1],StringComparison.Ordinal)))return true;
+      return false;
     }
     private static int Distance(string known,string input){
       if(known==input)return 0;

@@ -76,13 +76,39 @@ namespace Ava {
     };
     private static readonly string[] Prefixes={"می","نمی"};
     private static readonly string[] Suffixes={"ها","های","تر","ترین"};
+    // Whole-word contrasts also extend the dictionary. No letter prefix alone
+    // identifies negation: nouns such as نسخه and نان remain ordinary words.
+    private static readonly string[][] Contrasts={
+      new[]{"هست","نیست"},new[]{"هستم","نیستم"},new[]{"هستی","نیستی"},new[]{"هستیم","نیستیم"},new[]{"هستید","نیستید"},new[]{"هستند","نیستند"},
+      new[]{"دارد","ندارد"},new[]{"دارم","ندارم"},new[]{"داری","نداری"},new[]{"داریم","نداریم"},new[]{"دارید","ندارید"},new[]{"دارند","ندارند"},
+      new[]{"داشت","نداشت"},new[]{"داشتم","نداشتم"},new[]{"داشتی","نداشتی"},new[]{"داشتیم","نداشتیم"},new[]{"داشتید","نداشتید"},new[]{"داشتند","نداشتند"},new[]{"داشته","نداشته"},
+      new[]{"بود","نبود"},new[]{"بودم","نبودم"},new[]{"بودی","نبودی"},new[]{"بودیم","نبودیم"},new[]{"بودید","نبودید"},new[]{"بودند","نبودند"},new[]{"بوده","نبوده"},
+      new[]{"باشد","نباشد"},new[]{"باشم","نباشم"},new[]{"باشی","نباشی"},new[]{"باشیم","نباشیم"},new[]{"باشید","نباشید"},new[]{"باشند","نباشند"},
+      new[]{"شد","نشد"},new[]{"شدم","نشدم"},new[]{"شدی","نشدی"},new[]{"شدیم","نشدیم"},new[]{"شدید","نشدید"},new[]{"شدند","نشدند"},new[]{"شده","نشده"},new[]{"بشود","نشود"},new[]{"بشوند","نشوند"},
+      new[]{"کرد","نکرد"},new[]{"کردم","نکردم"},new[]{"کردی","نکردی"},new[]{"کردیم","نکردیم"},new[]{"کردید","نکردید"},new[]{"کردند","نکردند"},new[]{"کرده","نکرده"},new[]{"کند","نکند"},new[]{"کنند","نکنند"},
+      new[]{"رفت","نرفت"},new[]{"رفتم","نرفتم"},new[]{"رفتی","نرفتی"},new[]{"رفتیم","نرفتیم"},new[]{"رفتید","نرفتید"},new[]{"رفتند","نرفتند"},new[]{"رفته","نرفته"},new[]{"برود","نرود"},
+      new[]{"آمد","نیامد"},new[]{"آمدم","نیامدم"},new[]{"آمدند","نیامدند"},new[]{"آمده","نیامده"},new[]{"بیاید","نیاید"},
+      new[]{"گفت","نگفت"},new[]{"گفتم","نگفتم"},new[]{"گفتی","نگفتی"},new[]{"گفتیم","نگفتیم"},new[]{"گفتید","نگفتید"},new[]{"گفتند","نگفتند"},new[]{"گفته","نگفته"},new[]{"بگوید","نگوید"},
+      new[]{"دید","ندید"},new[]{"دیدم","ندیدم"},new[]{"دیدی","ندیدی"},new[]{"دیدند","ندیدند"},new[]{"دیده","ندیده"},new[]{"ببیند","نبیند"},
+      new[]{"شنید","نشنید"},new[]{"شنیدم","نشنیدم"},new[]{"شنیده","نشنیده"},new[]{"خواست","نخواست"},new[]{"خواستم","نخواستم"},new[]{"خواستند","نخواستند"},
+      new[]{"خورد","نخورد"},new[]{"خوردم","نخوردم"},new[]{"خورده","نخورده"},new[]{"داد","نداد"},new[]{"دادم","ندادم"},new[]{"دادند","ندادند"},new[]{"بدهد","ندهد"},
+      new[]{"گرفت","نگرفت"},new[]{"گرفتم","نگرفتم"},new[]{"گرفته","نگرفته"},new[]{"بگیرد","نگیرد"},new[]{"نوشت","ننوشت"},new[]{"نوشتم","ننوشتم"},new[]{"نوشته","ننوشته"},
+      new[]{"فهمید","نفهمید"},new[]{"فهمیدم","نفهمیدم"},new[]{"توانست","نتوانست"},new[]{"توانستم","نتوانستم"},new[]{"برسد","نرسد"},
+      new[]{"می‌شود","نمی‌شود"},new[]{"می‌شوند","نمی‌شوند"},new[]{"می‌کند","نمی‌کند"},new[]{"می‌کنم","نمی‌کنم"},new[]{"می‌کنی","نمی‌کنی"},new[]{"می‌کنیم","نمی‌کنیم"},new[]{"می‌کنید","نمی‌کنید"},new[]{"می‌کنند","نمی‌کنند"},
+      new[]{"می‌خواهم","نمی‌خواهم"},new[]{"می‌خواهد","نمی‌خواهد"},new[]{"می‌روم","نمی‌روم"},new[]{"می‌رود","نمی‌رود"},new[]{"می‌آید","نمی‌آید"},new[]{"می‌گوید","نمی‌گوید"},
+      new[]{"می‌دانم","نمی‌دانم"},new[]{"می‌دانی","نمی‌دانی"},new[]{"می‌داند","نمی‌داند"},new[]{"می‌دانیم","نمی‌دانیم"},new[]{"می‌دانند","نمی‌دانند"},
+      new[]{"می‌توانم","نمی‌توانم"},new[]{"می‌توانی","نمی‌توانی"},new[]{"می‌تواند","نمی‌تواند"},new[]{"می‌توانیم","نمی‌توانیم"},new[]{"می‌توانند","نمی‌توانند"},
+      new[]{"می‌خورد","نمی‌خورد"},new[]{"می‌بیند","نمی‌بیند"},new[]{"می‌دهد","نمی‌دهد"},new[]{"می‌گیرد","نمی‌گیرد"},new[]{"می‌برد","نمی‌برد"},new[]{"می‌زند","نمی‌زند"},new[]{"می‌رسد","نمی‌رسد"},
+      new[]{"طبیعی","غیرطبیعی"},new[]{"پایدار","ناپایدار"},new[]{"ممکن","غیرممکن"},new[]{"مطمئن","نامطمئن"},new[]{"هوشیار","بیهوش"},new[]{"خوش‌خیم","بدخیم"}
+    };
+    private static readonly string[] DictionaryWords=Words.Concat(Contrasts.SelectMany(pair=>pair)).Distinct().ToArray();
     private static readonly Regex Token=new Regex(@"\S+",RegexOptions.Compiled);
     private static readonly Regex Splitter=new Regex(@"[\s،,\|\r\n]+",RegexOptions.Compiled);
     private static readonly Regex Mixed=new Regex(@"[0-9A-Za-z\u06f0-\u06f9@._:/\\-]",RegexOptions.Compiled);
     internal const string SampleNote="سلاط لطفاً کتاب ها را بفرست.";
     internal const string SampleKnown="سلام این جمله عالی است.";
     internal const string SampleExtra="اتلاع سبور قلط به خونه رسید.";
-    internal static int WordCount{get{return Words.Length;}}
+    internal static int WordCount{get{return DictionaryWords.Length;}}
     internal static string CheckExtra(){
       var found=Find(SampleExtra,"");
       if(found.Count!=4)return "count "+found.Count;
@@ -96,7 +122,7 @@ namespace Ava {
     }
     internal static List<Suggestion> Find(string text,string knownExtra,Dictionary<string,string[]> cache=null){
       if(String.IsNullOrEmpty(text))return new List<Suggestion>();
-      var known=new HashSet<string>(Words.Where(w=>w.Length>=2).Select(Key),StringComparer.Ordinal);
+      var known=new HashSet<string>(DictionaryWords.Where(w=>w.Length>=2).Select(Key),StringComparer.Ordinal);
       if(!String.IsNullOrEmpty(knownExtra))foreach(string word in Splitter.Split(knownExtra))if(word.Length>0)known.Add(Key(word));
       var spans=(from Match match in Token.Matches(text) select new{match.Index,match.Value}).ToList();
       var occupied=new HashSet<int>();
@@ -115,14 +141,19 @@ namespace Ava {
       }
       for(int i=0;i<spans.Count;i++){
         if(occupied.Contains(i))continue;
-        string token=spans[i].Value,key=Key(token);
+        string token=spans[i].Value;
+        int first=0,last=token.Length;
+        while(first<last&&Char.IsPunctuation(token[first])&&"@_/-\\".IndexOf(token[first])<0)first++;
+        while(last>first&&Char.IsPunctuation(token[last-1])&&"@_/-\\".IndexOf(token[last-1])<0)last--;
+        token=token.Substring(first,last-first);
+        string key=Key(token);
         if(!Supported(token)||known.Contains(key))continue;
         string[] options;
         if(cache==null||!cache.TryGetValue(key,out options)){
           options=Candidates(key).Take(3).ToArray();
           if(cache!=null){if(cache.Count>=256)cache.Clear();cache[key]=options;}
         }
-        if(options.Length>0)candidates.Add(new Suggestion{Start=spans[i].Index,Length=token.Length,Original=token,Kind="Possible Persian typo",Options=options});
+        if(options.Length>0)candidates.Add(new Suggestion{Start=spans[i].Index+first,Length=token.Length,Original=token,Kind="Possible Persian typo",Options=options});
       }
       candidates.Sort((left,right)=>left.Start.CompareTo(right.Start));
       return candidates;
@@ -138,15 +169,23 @@ namespace Ava {
     }
     private static List<string> Candidates(string key){
       List<string> strong=new List<string>(),moderate=new List<string>();
-      foreach(string word in Words){
+      foreach(string word in DictionaryWords){
         string known=Key(word);
         int distance=Distance(known,key);
         if(distance==0||distance>2)continue;
+        if(ChangesContrast(key,known))continue;
         if(distance==1){if(HomophoneOnly(key,known))strong.Add(word);else moderate.Add(word);}
         else if(HomophoneOnly(key,known))moderate.Add(word);
       }
       var options=new List<string>(strong);options.AddRange(moderate);
       return options.Distinct().ToList();
+    }
+    private static bool ChangesContrast(string input,string candidate){
+      foreach(string[] pair in Contrasts){
+        if((candidate==pair[0]&&Distance(pair[1],input)<=1)||
+           (candidate==pair[1]&&Distance(pair[0],input)<=1))return true;
+      }
+      return false;
     }
     private static bool HomophoneOnly(string first,string other){
       if(first.Length!=other.Length)return false;

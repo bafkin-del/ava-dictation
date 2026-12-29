@@ -74,6 +74,6 @@ namespace Ava {
       return Matcher.Replace(text,match=>Lookup[Key(match.Value)]);
     }
     internal static string Hint(string vocabulary){return String.IsNullOrEmpty(vocabulary)?HintLine:vocabulary+Environment.NewLine+HintLine;}
-    internal static string KnownWords(){return String.Join("\n",Abbrevs.Keys);}
+    internal static string KnownWords(){return String.Join("\n",Abbrevs.Keys.Concat(Abbrevs.Values).Distinct());}
   }
 }

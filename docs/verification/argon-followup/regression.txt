@@ -1,0 +1,74 @@
+PASS: leading standalone suffixes preserve their text without throwing
+PASS: Persian cleanup preserves numeric separators and converts sentence commas
+PASS: Persian cleanup preserves URL commas on mixed lines
+PASS: empty hint budgets return no vocabulary
+PASS: vocabulary bounds keep whole tokens and accept exact fits
+PASS: cloud and offline request hints stay bounded for both languages
+PASS: cleanup follows the actual transcript pipeline opt-in
+PASS: Persian normalization and half-space rules remain stable
+PASS: number conversion preserves conjunctions and ambiguous one or no
+PASS: number conversion preserves punctuation and sentence boundaries
+PASS: number conversion accepts grammatical compounds scales and half fractions
+PASS: custom glossary works independently of built-in processing toggles
+PASS: half fractions scale with their number rather than changing its value
+PASS: repeated scale keeps separate number phrases: دو هزار و سه هزار
+PASS: repeated scale keeps separate number phrases: سه میلیون و چهار میلیون
+PASS: repeated scale keeps separate number phrases: بیست و یک هزار و سی و پنج هزار
+PASS: scale rollback preserves valid compounds fractions and boundaries
+PASS: disabled tidy skips numbers and spoken punctuation
+PASS: valid Persian negatives never suggest their positive forms
+PASS: Persian negative typos retain negative correction options
+PASS: Persian fuzzy suggestions preserve attached punctuation
+PASS: ordinary Persian Nun nouns retain typo suggestions
+PASS: English clinical typo suggestions preserve recognizable contrast prefixes
+PASS: ambiguous clinical prefixes do not offer opposing conditions
+PASS: known English clinical words and ordinary drug typos stay stable
+PASS: capture rejects recorded bytes exceeding its owned native buffer
+PASS: capture rejects null and foreign native buffer pointers
+PASS: capture rejects odd PCM byte counts and altered native capacity
+PASS: stop releases native allocations when the final header is malformed
+PASS: capture buffers preserve FIFO order across ring wrap
+PASS: capture never skips an incomplete earlier buffer
+PASS: stop drains final partial capture after zero-byte completion exactly once
+PASS: completed capture buffers are consumed only once
+PASS: recent-silence pre-roll retains the original one-second tail
+PASS: experimental pre-roll retains only the selected one-and-a-half-second tail
+PASS: confidence combines BPE pieces into complete words
+PASS: confidence ignores punctuation and whitespace probabilities
+PASS: confidence ignores special tokens and normalizes Persian letters
+PASS: confidence requires valid probabilities for every word piece
+PASS: confidence respects segment boundaries and unique word limit
+PASS: warm confidence assembles word pieces and tolerates missing metadata
+PASS: general preview disables English medical suggestions but preserves Persian spelling
+PASS: known output vocabulary protects glossary targets and ordinary English
+PASS: confidence identifies only the low probability occurrence across segments
+PASS: confidence keeps separate request snapshots and drops malformed metadata
+PASS: cleanup refuses changed counts neighbors and ZWNJ compounds
+PASS: automatic transcript confidence retains segments and retry offsets
+PASS: edited preview refuses stale confidence and preserves selection
+PASS: warm result owns occurrence confidence and clears absent metadata
+PASS: invalid audio resets confidence before rejecting a new request
+PASS: prompt experiments are optional bounded and no-prompt works in both languages
+PASS: custom glossary preserves URLs and email
+PASS: custom output wins over every built-in pass
+PASS: normalized duplicate glossary keys do not crash
+PASS: Retry retains English mode with the recorded audio
+PASS: Retry after provider failure retains audio language
+PASS: Settings blocks global record hotkeys
+PASS: Settings modal guard is reset after Cancel
+PASS: explicit English selection works without a held shortcut
+PASS: language preference survives isolated storage roundtrip
+PASS: English preview uses LTR while Persian preview retains RTL
+PASS: suggestion corrects only its selected occurrence and supports Undo fix
+PASS: stale suggestion cannot edit a changed note
+PASS: correction Undo uses native history without reapplying the correction
+PASS: manual editing invalidates correction history safely
+PASS: consecutive length-changing corrections undo one at a time
+PASS: original recognition is separate, read-only, and exact
+PASS: original view toggle preserves edited text and selection
+PASS: use original supports undo back to cleaned wording
+PASS: use original never overwrites manual edits even after a suggestion
+PASS: original recognition has independent English and Persian direction
+PASS: uncertainty marks cover complete repeated words without substrings or ZWNJ compounds
+PASS: a new preview cannot inherit original recognition from a closed preview
+Regression failures: 0

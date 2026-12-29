@@ -1,0 +1,4 @@
+PASS: CLI en chars=108 plain words=0 mapped occurrences=0 cleaned occurrences=0
+PASS: CLI fa chars=78 plain words=4 mapped occurrences=4 cleaned occurrences=4
+PASS: warm en chars=108 plain words=0 mapped occurrences=0 cleaned occurrences=0
+PASS: warm fa chars=78 plain words=4 mapped occurrences=4 cleaned occurrences=4

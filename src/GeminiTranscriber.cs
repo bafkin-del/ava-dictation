@@ -28,9 +28,9 @@ namespace Ava {
               :status==404?"This Gemini model is unavailable. Choose another Google model in Settings."
               :"Google transcription is unavailable. Your recording is available to retry.");
           }
-          GeminiResponse result;
-          try{result=new JavaScriptSerializer().Deserialize<GeminiResponse>(await response.Content.ReadAsStringAsync());}
-          catch(ArgumentException){throw new InvalidOperationException("Unreadable Google response. Your recording is available to retry.");}
+          string body=await response.Content.ReadAsStringAsync();
+          token.ThrowIfCancellationRequested();
+          var result=Transcriber.ReadResponse<GeminiResponse>(body);
           if(result==null||result.candidates==null||result.candidates.Length==0)throw new InvalidOperationException("Google returned no transcript. Your recording is kept; try again.");
           var candidate=result.candidates[0];
           if(candidate==null||candidate.finishReason!="STOP"||candidate.content==null||candidate.content.parts==null)throw new InvalidOperationException("Google could not finish the transcript. Retry a shorter recording.");

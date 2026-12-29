@@ -1,0 +1,5 @@
+PASS: CI entrypoint RegressionTests
+PASS: CI entrypoint PerformanceTests
+PASS: CI entrypoint OfflineSmoke
+PASS: CI entrypoint WarmOfflineTests
+PASS: CI entrypoint AccuracyBenchmark

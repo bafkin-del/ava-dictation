@@ -1,0 +1,11 @@
+Captured reference-english via native PrintWindow(PW_RENDERFULLCONTENT=2): 388x392
+Captured 01-english via native PrintWindow(PW_RENDERFULLCONTENT=2): 388x392
+Captured 02-english-expanded via native PrintWindow(PW_RENDERFULLCONTENT=2): 388x542
+Captured reference-persian via native PrintWindow(PW_RENDERFULLCONTENT=2): 388x392
+Captured 03-persian via native PrintWindow(PW_RENDERFULLCONTENT=2): 388x392
+Captured 04-persian-expanded via native PrintWindow(PW_RENDERFULLCONTENT=2): 388x542
+Captured 05-general via native PrintWindow(PW_RENDERFULLCONTENT=2): 388x392
+Captured 06-medical via native PrintWindow(PW_RENDERFULLCONTENT=2): 388x392
+Captured 07-edited via native PrintWindow(PW_RENDERFULLCONTENT=2): 388x392
+Captured 08-auto-segments via native PrintWindow(PW_RENDERFULLCONTENT=2): 388x392
+PASS: eight real WinForms preview states captured; medical toggle and confidence snapshots exercised.

@@ -21,6 +21,11 @@ namespace Ava {
       if(code>=0x70&&code<=0x7B)return true;
       return code==0x20||code==0x2D||code==0x2E||code==0x24||code==0x23||code==0x21||code==0x22;
     }
+    internal static bool SafeBinding(Shortcut value){
+      if(value.IsMouse)return true;
+      return IsKey(value.Key)&&((value.Modifiers&11)!=0||(value.Key>=0x70&&value.Key<=0x7B));
+    }
+    internal static bool Distinct(Shortcut a,Shortcut b,Shortcut c){return !a.Equals(b)&&!a.Equals(c)&&!b.Equals(c);}
     internal static string KeyName(int code){
       if(code>=0x41&&code<=0x5A)return ((char)code).ToString();
       if(code>=0x30&&code<=0x39)return ((char)code).ToString();
@@ -59,8 +64,8 @@ namespace Ava {
           else{int code=KeyCode(part);if(code==0)return fallback;if(key!=0)return fallback;key=code;}
         }
         if(mouse!=0){if(key!=0)return fallback;return new Shortcut{Modifiers=modifiers,Mouse=mouse};}
-        if(key==0||!IsKey(key))return fallback;
-        return new Shortcut{Modifiers=modifiers,Key=key};
+        var value=new Shortcut{Modifiers=modifiers,Key=key};
+        return SafeBinding(value)?value:fallback;
       }catch(Exception){return fallback;}
     }
     internal static uint RegisterModifiers(int modifiers){

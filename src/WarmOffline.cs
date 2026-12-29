@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -34,8 +34,8 @@ namespace Ava {
         else Idle.Change(Math.Max(1,(int)Math.Ceiling(remaining)),Timeout.Infinite);
       }
     }
-    internal static async Task<string> Run(byte[] audio,string model,string vocabulary,CancellationToken token,bool english,List<string> marks){
-      string error=OfflineTranscriber.SetupError(model);if(error!=null)throw new InvalidOperationException(error);
+    internal static async Task<string> Run(byte[] audio,string model,string vocabulary,CancellationToken token,bool english,List<string> marks,Action<ConfidenceText> confidence=null,OfflinePromptStyle style=OfflinePromptStyle.Current){
+      string error=OfflineTranscriber.SetupError(model,true);if(error!=null)throw new InvalidOperationException(error);
       await Serial.WaitAsync(token);
       lock(Gate){inUse=true;Idle.Change(Timeout.Infinite,Timeout.Infinite);}
       Exception failure=null;
@@ -53,13 +53,13 @@ namespace Ava {
             using(var form=new MultipartFormDataContent()){
               var file=new ByteArrayContent(audio);file.Headers.ContentType=new MediaTypeHeaderValue("audio/wav");form.Add(file,"file","recording.wav");
               form.Add(new StringContent(english?"en":"fa"),"language");form.Add(new StringContent("false"),"detect_language");form.Add(new StringContent("false"),"translate");
-              form.Add(new StringContent(OfflineTranscriber.Prompt(vocabulary,english)),"prompt");
+              if(style!=OfflinePromptStyle.None)form.Add(new StringContent(OfflineTranscriber.Prompt(vocabulary,english,style)),"prompt");
               form.Add(new StringContent("verbose_json"),"response_format");form.Add(new StringContent("false"),"token_timestamps");form.Add(new StringContent("true"),"no_language_probabilities");
               using(var response=await client.PostAsync(new Uri(selected.Address,"inference"),form,token)){
                 if(!response.IsSuccessStatusCode)throw new InvalidOperationException("Warm offline recognition failed. Retry, or disable Keep model warm.");
                 var result=new JavaScriptSerializer {MaxJsonLength=4*1024*1024}.Deserialize<Dictionary<string,object>>(await response.Content.ReadAsStringAsync());
                 object text;if(result==null||!result.TryGetValue("text",out text)||!(text is string))throw new InvalidOperationException("Warm offline worker returned no readable transcript.");
-                AddMarks(result,marks);return ((string)text).Trim();
+                token.ThrowIfCancellationRequested();AddMarks(result,marks,confidence);return ((string)text).Trim();
               }
             }
           }
@@ -73,7 +73,7 @@ namespace Ava {
     private static async Task Ready(HttpClient client,WarmWorker selected,CancellationToken token){
       var watch=Stopwatch.StartNew();
       while(watch.Elapsed<TimeSpan.FromSeconds(90)){
-        token.ThrowIfCancellationRequested();if(!selected.Alive)throw new InvalidOperationException("Warm offline worker could not start. Disable Keep model warm or check GPU memory.");
+        token.ThrowIfCancellationRequested();if(!selected.Alive)throw new InvalidOperationException("Warm offline worker could not start. Disable Keep model warm or check free memory.");
         using(var attempt=CancellationTokenSource.CreateLinkedTokenSource(token)){
           attempt.CancelAfter(1000);
           try{using(var response=await client.GetAsync(new Uri(selected.Address,"health"),attempt.Token)){if(response.IsSuccessStatusCode&&await response.Content.ReadAsStringAsync()=="{\"status\":\"ok\"}")return;}}
@@ -83,18 +83,17 @@ namespace Ava {
       }
       throw new InvalidOperationException("Warm offline model took too long to load. Retry or use the Small model.");
     }
-    private static void AddMarks(Dictionary<string,object> result,List<string> marks){
-      if(marks==null)return;marks.Clear();object segments;
-      if(!result.TryGetValue("segments",out segments)||!(segments is ArrayList))return;
-      foreach(object value in (ArrayList)segments){
-        var segment=value as Dictionary<string,object>;object words;if(segment==null||!segment.TryGetValue("words",out words)||!(words is ArrayList))continue;
-        foreach(object item in (ArrayList)words){
-          var word=item as Dictionary<string,object>;object text,probability;
-          if(word==null||!word.TryGetValue("word",out text)||!(text is string)||!word.TryGetValue("probability",out probability))continue;
-          string term=((string)text).Trim();
-          if(probability is double||probability is decimal||probability is int){if(Convert.ToDouble(probability)<0.6&&term.Length>=2&&marks.Count<12&&!marks.Contains(term))marks.Add(term);}
+    internal static void AddMarks(Dictionary<string,object> result,List<string> marks,Action<ConfidenceText> confidence=null,OfflinePromptStyle style=OfflinePromptStyle.Current){
+      var words=new List<ConfidenceWord>();object segments;
+      if(result.TryGetValue("segments",out segments)&&segments is ArrayList){
+        foreach(object value in (ArrayList)segments){
+          var segment=value as Dictionary<string,object>;object tokens;
+          if(segment==null||!segment.TryGetValue("words",out tokens)||!(tokens is ArrayList)){words.Clear();break;}
+          OfflineTranscriber.ReadTokenWords((ArrayList)tokens,"word","probability",words);
         }
       }
+      object text;string transcript=result.TryGetValue("text",out text)&&text is string?((string)text).Trim():"";
+      OfflineTranscriber.PublishConfidence(transcript,words,marks,confidence);
     }
   }
 }

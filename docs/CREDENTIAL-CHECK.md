@@ -1,13 +1,9 @@
-# Credential check / بررسی کلیدها
+# Release privacy checks · بررسی حریم خصوصی انتشار
 
-Date: 2026-10-18
+For the beta, I checked the candidate files and the existing Git snapshot for common OpenAI, Google, GitHub, Hugging Face and AWS credentials, private key headers, embedded credential assignments, machine-specific paths and unexpected package files. I excluded internal reviews that referenced local working directories. The release scan checks the committed source archive again and compares it with the Git tree. These checks cover known patterns and cannot establish that every kind of sensitive material is absent.
 
-The exact publication file set was scanned for common OpenAI, Google, GitHub, AWS, and private-key patterns, and for secret values available in the preparation session's environment. No matching credentials were found. No secret values are printed in this report. The final ZIP was also checked directly, entry by entry.
+The app reads API keys for optional providers at runtime. Environment variable names and dummy credentials used in tests are expected. Never commit a key value, saved preferences, a recovery note, an audio fixture, personal training data or a local installation. Inspect screenshots and issue attachments separately. Avoid posting secrets to bug reports.
 
-The package excludes local settings, environment files, recovery notes, recordings, compiled binaries, speech runtime, model files, Git history, and private development logs. References such as OPENAI_API_KEY in source and documentation are environment-variable names, not API key values. Synthetic provider tests use the literal test-only placeholder.
+[Beta checks](BETA-VERIFICATION.md) · [Instructions for maintainers](PUBLISHING.md) · [Historical scan](verification/accuracy-upgrade/credential-scan.txt)
 
-The local repository has no commits and no remote. There is no prior Git history in the source ZIP. Never force-add ignored credential files later; this check applies to this prepared snapshot, not to future edits.
-
-همهٔ فایل‌های انتخاب‌شده برای انتشار با الگوهای رایج کلید و مقادیر محرمانهٔ موجود در محیط همین نشست بررسی شدند؛ هیچ کلید منطبقی پیدا نشد. محتوای ZIP نهایی هم فایل‌به‌فایل بررسی شد. مقدار هیچ کلیدی در گزارش چاپ نشده است.
-
-تنظیمات شخصی، فایل‌های محیطی، یادداشت بازیابی، ضبط‌ها، مدل‌ها، موتور و تاریخچهٔ Git داخل بسته نیستند. عبارت‌هایی مثل OPENAI_API_KEY فقط نام متغیر محیطی‌اند. این بررسی مربوط به همین نسخهٔ آماده‌شده است؛ در تغییرهای بعدی هم کلید را وارد کد یا Git نکنید.
+فایل‌های انتشار و نسخهٔ قبلی مخزن برای الگوهای شناخته‌شدهٔ کلیدهای دسترسی و مسیرهای شخصی بررسی شده‌اند. این بررسی تضمین نمی‌کند که همهٔ اطلاعات حساس شناسایی شده‌اند. پیش از ارسال گزارش یا تصویر، اطلاعات خصوصی، کلیدها، یادداشت‌ها و صدای ضبط‌شده را حذف کنید.

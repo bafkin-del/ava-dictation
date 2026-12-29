@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Threading;
@@ -12,11 +13,20 @@ using System.Windows.Forms;
 namespace Ava {
   internal sealed class TestHandler : HttpMessageHandler {
     internal string Body,FinishReason="STOP";
+    internal string Prompt;
+    internal readonly List<string> Languages=new List<string>();
     internal bool GoogleHeader,OpenAiHeader,GoogleEndpoint;
     internal int Status=200,Delay=400;
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token){
       GoogleEndpoint=request.RequestUri.Host=="generativelanguage.googleapis.com"&&request.RequestUri.AbsolutePath.EndsWith(":generateContent",StringComparison.Ordinal);
       GoogleHeader=request.Headers.Contains("x-goog-api-key");OpenAiHeader=request.Headers.Authorization!=null;
+      Languages.Clear();Prompt=null;
+      var multipart=request.Content as MultipartFormDataContent;
+      if(multipart!=null)foreach(var part in multipart){
+        string name=part.Headers.ContentDisposition.Name.Trim('"');
+        if(name=="languages[]")Languages.Add(await part.ReadAsStringAsync());
+        else if(name=="prompt")Prompt=await part.ReadAsStringAsync();
+      }
       Body=await request.Content.ReadAsStringAsync();await Task.Delay(Delay,token);
       object result=Status!=200?(object)new{error="simulated"}:GoogleEndpoint?new{candidates=new[]{new{finishReason=FinishReason,content=new{parts=new[]{new{text="internal reasoning",thought=true},new{text="لطفاً فایل presentation رو قبل از meeting بفرست.",thought=false}}}}}}:(object)new{text="لطفاً فایل presentation رو قبل از meeting بفرست."};
       string json=new JavaScriptSerializer().Serialize(result);
@@ -47,7 +57,20 @@ namespace Ava {
       try{File.WriteAllLines(output,lines);}catch(Exception){File.WriteAllLines(Path.Combine(Path.GetTempPath(),"ava-qa-report.txt"),lines);}
     }
     private static void Escape(Form window){Native.PostMessage(window.Handle,0x100,new IntPtr(0x1b),IntPtr.Zero);Native.PostMessage(window.Handle,0x101,new IntPtr(0x1b),IntPtr.Zero);}
-    internal static void Run(string output){
+    private sealed class Fixture:IAudioCapture {
+      public bool HighNoise{get;set;}
+      public bool Active{get;private set;}
+      public float Speech{get{return .72f;}}
+      public float Level{get{return Speech;}}
+      public float Activity{get{return Speech;}}
+      public void Start(string key=""){Active=true;}
+      public byte[] Stop(){Active=false;return Talk();}
+      public byte[] TakeSegment(){return Talk();}
+      public void KeepRecentSilence(){}
+      public void Dispose(){Active=false;}
+    }
+    internal static void Run(string output,bool simulated=false){
+      if(simulated)Native.IsolatedTest=true;
       var report=new List<string>();
       var form=new Form {Text="Ava isolated insertion test",ClientSize=new Size(620,260),StartPosition=FormStartPosition.CenterScreen};
       var box=new TextBox {Multiline=true,Location=new Point(16,16),Size=new Size(588,178),Font=new Font("Tahoma",14),RightToLeft=RightToLeft.Yes};
@@ -60,11 +83,13 @@ namespace Ava {
           string sample="سلام Persian و English در یک جمله.";
           Require(await Native.Paste(sample,Native.Capture())||await Native.Paste(sample,Native.Capture())||await Native.Paste(sample,Native.Capture()),"Native paste was rejected.");await Task.Delay(300);
           if(box.Text!=sample){box.Clear();await Task.Delay(200);Require(await Native.Paste(sample,Native.Capture()),"Native paste was rejected on retry.");await Task.Delay(300);}
-          Require(box.Text==sample,"Unicode text did not reach the real text field.");report.Add("PASS: actual Windows Unicode paste without Enter.");
+          Require(box.Text==sample,"Unicode text did not reach the real text field.");report.Add(simulated?"PASS: isolated native Unicode field insertion without Enter (test transport).":"PASS: actual Windows Unicode paste without Enter.");
           var handler=new TestHandler();var service=new Transcriber(handler);
           string text=await service.Run(new byte[100],"test-only","gpt-transcribe","Kubernetes",CancellationToken.None);
           Require(text.Contains("presentation")&&text.Contains("لطفاً"),"Provider text changed.");
-          Require(handler.Body.Contains("languages[]")&&handler.Body.Contains("fa")&&handler.Body.Contains("en")&&handler.Body.Contains("Kubernetes"),"Missing multilingual fields.");
+          Require(handler.Languages.Count==1&&handler.Languages[0]=="fa"&&handler.Prompt.Contains("Kubernetes"),"Missing Persian language field or vocabulary hint.");
+          await service.Run(new byte[100],"test-only","gpt-transcribe","Kubernetes",CancellationToken.None,true);
+          Require(handler.Languages.Count==1&&handler.Languages[0]=="en","English request has an incorrect language field.");
           report.Add("PASS: fa/en language hints, vocabulary and Unicode response handling (simulated provider).");
           var gate=new VoiceDetector();
           foreach(float level in new float[]{0.02f,0.02f,0.02f,0.02f})gate.Update(level);
@@ -113,11 +138,15 @@ namespace Ava {
           Require(CustomGlossary.Apply("بیمار خارش گلو دارد.", "خارش گلو=itchy throat")=="بیمار itchy throat دارد.","Custom glossary handling changed.");
           Require(PersianNumbers.CheckNumbers()==null,"Persian numbers regressed.");
           Require(Punctuation.CheckPunct()==null,"Punctuation commands regressed.");
+          Require(PersianText.CheckTidy()==null,"Persian tidy regressed: "+PersianText.CheckTidy());
           Require(OfflineTranscriber.ParseMarks("{\"transcription\":[{\"tokens\":[{\"text\":\" hello\",\"p\":0.9},{\"text\":\" wrld\",\"p\":0.2}]}]}").Count==1,"Confidence parsing changed.");
-          Require(Transcriber.Prompt("",true).Contains("in English"),"English-only prompt missing.");
-          Require(Transcriber.Prompt("",false).Contains("Persian script"),"Default prompt changed.");
-          Require(Transcriber.Languages(true).Length==1&&Transcriber.Languages(false).Length==1&&Transcriber.Languages(false)[0]=="fa","Language selection wrong.");
+          Require(Transcriber.Languages(true).Length==1&&Transcriber.Languages(true)[0]=="en"&&Transcriber.Languages(false).Length==1&&Transcriber.Languages(false)[0]=="fa","Language selection wrong.");
           Require(OfflineTranscriber.LanguageFlag(false)=="-l fa"&&OfflineTranscriber.LanguageFlag(true)=="-l en","Offline language flag wrong.");
+          string offlineHint=OfflineTranscriber.Prompt("Kubernetes",false);
+          Require(offlineHint.Contains("Kubernetes"),"Offline hint dropped supplied vocabulary.");
+          string cappedHint=OfflineTranscriber.Prompt(new string('x',900),false);
+          Require(cappedHint.Length<=600&&!cappedHint.Contains(new string('x',900)),"Offline hint was not capped at the token boundary.");
+          Require(OfflineTranscriber.Prompt("",false).Length<=600&&Transcriber.Prompt("",false).Length<=600,"Recognition prompts are not capped.");
           Require(Shortcuts.Format(Shortcuts.Parse("Ctrl+Space",Shortcuts.InsertDefault))=="Ctrl+Space","Shortcut roundtrip changed.");
           Require(Shortcuts.Parse("Mouse X1",Shortcuts.RecordDefault).Mouse==1,"Mouse shortcut parsing changed.");
           Require(Shortcuts.Parse("Alt+E",Shortcuts.RecordDefault).Key==0x45,"Shortcut key parsing changed.");
@@ -152,11 +181,11 @@ namespace Ava {
           await GoogleProviderTest.Run(service,handler,report);
           form.Activate();box.Focus();await Task.Delay(150);
           handler.Delay=1000;
-          using(var floating=new FloatingForm(true,service)){
+          using(var floating=new FloatingForm(true,service,null,null,simulated?new Fixture():null)){
             floating.Show();await Task.Delay(200);
             Require(Native.IsWindowVisible(floating.Handle)&&floating.HotkeysReady,"Toolbar visibility or global shortcut registration failed.");
             Require(Native.GetForegroundWindow()==form.Handle,"Pill stole focus from the text field.");
-            Require(floating.Height<=100,"Pill is not compact at this display scale.");
+            Require(Math.Abs(floating.Height-64*floating.Width/360.0)<3,"Pill is not compact at this display scale.");
             Capture(floating,output,"pill-ready");floating.SetState(DictationState.Idle,"Click a text field, then press Ctrl+Alt+Space.");Capture(floating,output,"pill-idle");floating.SetState(DictationState.Setup,"Add an OpenAI API key in Settings before transcribing.");Capture(floating,output,"pill-setup");floating.SetState(DictationState.Ready,"QA simulation: sample text, not live recognition.");report.Add("PASS: compact visible topmost pill, no activation, both global shortcuts registered.");
             floating.LastText="";floating.TogglePreview();await Task.Delay(180);
             Require(floating.Preview!=null,"Preview did not expand.");Capture(floating.Preview,output,"preview-empty");
@@ -185,23 +214,23 @@ namespace Ava {
             floating.Preview.Editor.Text=sample;floating.TogglePreview();form.Activate();box.Focus();await Task.Delay(150);
             floating.SetMini(true);await Task.Delay(300);
             Require(!floating.Visible&&floating.Mini!=null&&floating.Mini.Visible,"Mini circle did not take over.");
-            Require(floating.Mini.Width==floating.Mini.Height&&floating.Mini.Width>=74&&floating.Mini.Width<=92,"Mini circle is not compact.");
+            Require(floating.Mini.Width==floating.Mini.Height&&Math.Abs(floating.Mini.Width-56*floating.Width/360.0)<3,"Mini circle is not compact.");
             Require(floating.HotkeysReady,"Global shortcuts lost in mini mode.");
             floating.SetMini(false);await Task.Delay(300);
             Require(floating.Visible&&!floating.Mini.Visible,"Full toolbar did not restore.");
             Require(Native.GetForegroundWindow()==form.Handle,"Mini switch stole focus.");
             report.Add("PASS: mini circle UI switch preserves shortcuts and stays compact.");
             form.Activate();box.Focus();box.Clear();await Task.Delay(100);
-            Require(Native.Chord(0x12,0,0x2D),"Could not send insert shortcut.");await Task.Delay(300);
+            Require(Native.GetForegroundWindow()==form.Handle&&Native.Chord(0x12,0,0x2D),"Could not send insert shortcut.");await Task.Delay(300);
             Require(box.Text==sample,"Global insert shortcut failed.");report.Add("PASS: Alt+Insert global insert preserved.");
-            form.Activate();box.Focus();box.Clear();Native.Chord(0x11,0,0x20);await Task.Delay(650);
+            form.Activate();box.Focus();box.Clear();Require(Native.GetForegroundWindow()==form.Handle&&Native.Chord(0x11,0,0x20),"Test field must be active.");await Task.Delay(650);
             Require(floating.IsRecording&&floating.State==DictationState.Listening,"Listening state or record shortcut failed.");
-            Capture(floating,output,"pill-listening");Native.Chord(0x11,0,0x20);await Task.Delay(180);
+            Capture(floating,output,"pill-listening");Require(Native.GetForegroundWindow()==form.Handle&&Native.Chord(0x11,0,0x20),"Test lost focus.");await Task.Delay(180);
             Require(floating.IsBusy&&floating.State==DictationState.Working,"Transcribing state missing.");Capture(floating,output,"pill-transcribing");
             for(int wait=0;wait<50&&floating.IsBusy;wait++)await Task.Delay(100);await Task.Delay(200);
             Require(!floating.IsRecording&&!floating.IsBusy&&box.Text.Contains("presentation"),"Record-to-insert pipeline failed: state="+floating.State+", busy="+floating.IsBusy+", editable="+Native.Capture().Editable+", preview="+(floating.Preview!=null)+", text length="+box.Text.Length);
             Require(floating.State==DictationState.Inserted,"Inserted confirmation missing.");Capture(floating,output,"pill-inserted");
-            report.Add("PASS: actual global record/stop -> default microphone -> simulated provider -> automatic Unicode insertion; Listening/Transcribing/Inserted states.");
+            report.Add("PASS: actual global record/stop -> "+(simulated?"synthetic audio":"default microphone")+" -> simulated provider -> automatic Unicode insertion; Listening/Transcribing/Inserted states.");
             form.Activate();box.Focus();floating.TogglePreview();await Task.Delay(150);other.Focus();form.Activate();other.Focus();await Task.Delay(100);
             Require(!await floating.InsertPreview()&&other.Text=="","Changed-field insertion was not rejected.");floating.TogglePreview();
             report.Add("PASS: preview Insert refuses a different focused field.");
@@ -232,6 +261,26 @@ namespace Ava {
             form.Activate();box.Focus();await Task.Delay(100);foreach(Control control in floating.Controls)if(control is Button&&control.AccessibleName=="More options")((Button)control).PerformClick();await Task.Delay(100);
             foreach(Control control in floating.Controls)if(control is Button&&control.AccessibleName=="More options")Require(control.Enabled,"Overflow menu unavailable.");Capture(floating.OptionsMenu,output,"native-menu");Escape(floating);await Task.Delay(100);
             floating.Close();
+          }
+          if(simulated){
+            using(var setup=new WelcomeForm("offline-large-v3-turbo",false,Shortcuts.RecordDefault,"")){
+              setup.Show();await Task.Delay(200);Capture(setup,output,"welcome");setup.Close();
+            }
+            Ui.Configure("dark",true,true);
+            using(var prefs=new SettingsDialog(new SpeechSettings(),"",false,autoMode:true,reduced:true)){
+              prefs.Show();await Task.Delay(220);Capture(prefs,output,"dark-recording");
+              prefs.Controls.OfType<TabControl>().Single().SelectedIndex=1;await Task.Delay(180);Capture(prefs,output,"dark-language");
+              prefs.Close();
+            }
+            string draft="لطفاً فایل presentation را قبل از جلسه برای سارا بفرست.\r\nزمان جلسه ۱۰:۳۰ است.";
+            using(var note=new PreviewForm(draft,false,()=>Task.FromResult(false),()=>Task.FromResult(0),"","لطفا فایل presentaton رو قبل از جلسه برای سارا بفرست.\r\nزمان جلسه ده و نیم است.")){
+              note.StartPosition=FormStartPosition.CenterScreen;note.Show();note.ToggleRawView();
+              note.SetDestination("Ava notes","Alt+Insert");note.SetMessage("واژه‌های علامت‌دار را بررسی کنید.",false);note.Recovery(false,true,false);
+              note.SetConfidence(new ConfidenceText(draft,new List<ConfidenceSpan>{new ConfidenceSpan{Start=draft.IndexOf("سارا",StringComparison.Ordinal),Length=4}}));
+              await Task.Delay(360);Capture(note,output,"dark-comparison");note.Close();
+            }
+            Ui.Configure("light",false,false);
+            report.Add("PASS: first-run, dark Persian settings and side-by-side comparison rendered.");
           }
           report.Add("LIMITATION: this suite simulates cloud responses. Run tests\\run.ps1 -Offline for bundled local recognition; no API key is required.");
           WriteReport(output,report);form.Close();

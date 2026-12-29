@@ -26,25 +26,25 @@ namespace Ava {
     internal static async Task Settings(List<string> report,Action<Form,string> capture) {
       var original=new SpeechSettings {Provider=SpeechProvider.OpenAI,OpenAiKey="test-only",GoogleKey="test-only-google"};
       using(var dialog=new SettingsDialog(original,"Kubernetes",true)) {
-        dialog.Show();await Task.Delay(160);capture(dialog,"native-settings");
-        var provider=dialog.Controls.OfType<ComboBox>().Single(c=>c.AccessibleName=="Speech provider");
+        dialog.Show();dialog.Controls.OfType<TabControl>().Single().SelectedIndex=1;await Task.Delay(160);capture(dialog,"native-settings");
+        var provider=dialog.Fields<ComboBox>().Single(c=>c.AccessibleName=="Speech provider");
         provider.SelectedIndex=1;await Task.Delay(100);capture(dialog,"google-settings");
-        var key=dialog.Controls.OfType<TextBox>().Single(c=>c.AccessibleName=="Google Gemini API key");
+        var key=dialog.Fields<TextBox>().Single(c=>c.AccessibleName=="Google Gemini API key");
         Require(key.UseSystemPasswordChar&&key.Text=="test-only-google","Google field is unmasked or has the wrong provider key.");key.Text="edited-google-test";
         provider.SelectedIndex=2;Require(key.Text=="test-only","Provider switch exposed the wrong key.");provider.SelectedIndex=1;Require(key.Text=="edited-google-test","Provider switch discarded draft key.");
         ((Button)dialog.CancelButton).PerformClick();Require(original.GoogleKey=="test-only-google"&&dialog.Settings==null,"Cancel changed live provider settings.");
       }
       using(var dialog=new SettingsDialog(new SpeechSettings(),"",true)) {
-        dialog.Show();await Task.Delay(160);
-        var provider=dialog.Controls.OfType<ComboBox>().Single(c=>c.AccessibleName=="Speech provider");
-        var model=dialog.Controls.OfType<ComboBox>().Single(c=>c.AccessibleName=="Transcription model");
-        var key=dialog.Controls.OfType<TextBox>().Single(c=>c.AccessibleName=="No API key needed for offline mode");
+        dialog.Show();dialog.Controls.OfType<TabControl>().Single().SelectedIndex=1;await Task.Delay(160);
+        var provider=dialog.Fields<ComboBox>().Single(c=>c.AccessibleName=="Speech provider");
+        var model=dialog.Fields<ComboBox>().Single(c=>c.AccessibleName=="Transcription model");
+        var key=dialog.Fields<TextBox>().Single(c=>c.AccessibleName=="No API key needed for offline mode");
         Require(provider.SelectedIndex==0&&!key.Enabled&&key.Text==""&&OfflineModels.Selected(model.SelectedItem)=="offline-large-v3-turbo","Offline default or no-key state failed.");
         capture(dialog,"offline-settings-large");model.SelectedIndex=1;await Task.Delay(80);capture(dialog,"offline-settings-small");
         provider.SelectedIndex=2;provider.SelectedIndex=0;
         Require(OfflineModels.Selected(model.SelectedItem)=="offline-small","Offline model draft lost across provider switch.");
-        var hold=dialog.Controls.OfType<CheckBox>().Single(c=>c.Text.StartsWith("Hold ",StringComparison.Ordinal));hold.Checked=true;
-        var dictionary=dialog.Controls.OfType<TextBox>().Single(c=>c.AccessibleName=="Custom dictionary");dictionary.Text="Kubernetes, presentation";capture(dialog,"settings-hold-dictionary");
+        var hold=dialog.Fields<RadioButton>().Single(c=>c.Text.StartsWith("Hold ",StringComparison.Ordinal));hold.Checked=true;
+        var dictionary=dialog.Fields<TextBox>().Single(c=>c.AccessibleName=="Custom dictionary");dictionary.Text="Kubernetes, presentation";dialog.Controls.OfType<TabControl>().Single().SelectedIndex=2;capture(dialog,"settings-hold-dictionary");
         ((Button)dialog.AcceptButton).PerformClick();Require(dialog.HoldToTalk&&dialog.Vocabulary=="Kubernetes, presentation","Hold-to-talk/dictionary Save failed.");Require(dialog.Settings.IsOffline&&dialog.Settings.Model=="offline-small","Smaller offline model was not saved.");
       }
       report.Add("PASS: offline default, disabled empty key field, both native model choices, draft isolation and smaller-model Save.");

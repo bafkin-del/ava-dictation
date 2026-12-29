@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
@@ -15,6 +15,7 @@ namespace Ava {
     public bool Password,Editable;
   }
   internal static class Native {
+    [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
     [DllImport("dwmapi.dll")] internal static extern int DwmFlush();
     [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] internal static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
@@ -65,7 +66,10 @@ namespace Ava {
           }
         }
       }catch(ElementNotAvailableException){} catch(InvalidOperationException){} catch(COMException){}
-      target.Editable=target.Editable&&!readOnly&&!target.Password&&IsWindowEnabled(target.Focus);
+      // Automation can pump messages. Never pair a stale handle with a new foreground element.
+      var latest=new GuiInfo{Size=Marshal.SizeOf(typeof(GuiInfo))};
+      target.Editable=target.Editable&&!readOnly&&!target.Password&&IsWindowEnabled(target.Focus)
+        &&thread!=0&&GetForegroundWindow()==target.Window&&GetGUIThreadInfo(thread,ref latest)&&latest.Focus==target.Focus;
       return target;
     }
     internal static string DestinationName(Target target,bool allowOwn=false){
@@ -77,10 +81,13 @@ namespace Ava {
       }}catch(ArgumentException){return "Selected field";}catch(InvalidOperationException){return "Selected field";}catch(Win32Exception){return "Selected field";}
     }
     internal static bool Matches(Target target) {
-      Target current = Capture();
+      return SameField(target,Capture())&&IsWindow(target.Window);
+    }
+    internal static bool SameField(Target target,Target current) {
       if(target.Password || current.Password || !target.Editable || !current.Editable)return false;
-      if(target.Element!=null && current.Element!=null && !System.Linq.Enumerable.SequenceEqual(target.Element,current.Element))return false;
-      return target.Focus!=IntPtr.Zero && target.Window != IntPtr.Zero && IsWindow(target.Window) && target.Window == current.Window && target.Process == current.Process && target.Focus == current.Focus;
+      if((target.Element==null)!=(current.Element==null))return false;
+      if(target.Element!=null&&!System.Linq.Enumerable.SequenceEqual(target.Element,current.Element))return false;
+      return target.Focus!=IntPtr.Zero && target.Window != IntPtr.Zero && target.Window == current.Window && target.Process == current.Process && target.Focus == current.Focus;
     }
     internal static Input Key(ushort key, bool up) {
       Input value = new Input(); value.Type = 1;
@@ -102,9 +109,9 @@ namespace Ava {
     private const int WH_MOUSE_LL=14,WM_XBUTTONDOWN=0x020B;
     private static HookProc mouseProc;
     private static IntPtr mouseHook;
-    internal static void InstallMouseHook(){
-      if(mouseHook!=IntPtr.Zero)return;
-      mouseProc=MouseHook;mouseHook=SetWindowsHookEx(WH_MOUSE_LL,mouseProc,GetModuleHandle(null),0);
+    internal static bool InstallMouseHook(){
+      if(mouseHook!=IntPtr.Zero)return true;
+      mouseProc=MouseHook;mouseHook=SetWindowsHookEx(WH_MOUSE_LL,mouseProc,GetModuleHandle(null),0);return mouseHook!=IntPtr.Zero;
     }
     internal static void RemoveMouseHook(){if(mouseHook!=IntPtr.Zero){UnhookWindowsHookEx(mouseHook);mouseHook=IntPtr.Zero;}mouseProc=null;}
     private static IntPtr MouseHook(int nCode,IntPtr wParam,IntPtr lParam){
@@ -115,15 +122,42 @@ namespace Ava {
       }
       return CallNextHookEx(mouseHook,nCode,wParam,lParam);
     }
-    internal static async Task<bool> Paste(string text, Target target) {
-      for (int i=0; i<100; i++) {
-        if ((GetAsyncKeyState(0x11) & 0x8000) == 0 && (GetAsyncKeyState(0x12) & 0x8000) == 0 && (GetAsyncKeyState(0x10) & 0x8000) == 0) break;
-        await Task.Delay(20);
-      }
-      if ((GetAsyncKeyState(0x11) & 0x8000) != 0 || (GetAsyncKeyState(0x12) & 0x8000) != 0 || (GetAsyncKeyState(0x10) & 0x8000) != 0 || !Matches(target)) return false;
-      try { Clipboard.SetText(text, TextDataFormat.UnicodeText); }
-      catch (ExternalException) { return false; }
-      return Matches(target) && Chord(0x11, 0, 0x56);
+    private static bool pasting;
+    // An opt-in fixture replaces the final clipboard transport only, after normal field checks.
+    internal static bool IsolatedTest {get;set;}
+    internal static async Task<bool> Paste(string text,Target target,System.Threading.CancellationToken token=default(System.Threading.CancellationToken)){
+      if(pasting||String.IsNullOrWhiteSpace(text))return false;
+      pasting=true;
+      try{
+        if(!Matches(target))return false;
+        for(int i=0;i<100&&!Shortcuts.ModifiersDown(0);i++){
+          await Task.Delay(20,token);
+          if(GetForegroundWindow()!=target.Window)return false;
+        }
+        token.ThrowIfCancellationRequested();
+        if(!Shortcuts.ModifiersDown(0)||!Matches(target))return false;
+        if(IsolatedTest){
+          var field=Control.FromHandle(target.Focus) as TextBoxBase;
+          if(target.Process!=(uint)Process.GetCurrentProcess().Id||field==null||!field.Focused||field.ReadOnly||!Matches(target))return false;
+          field.SelectedText=text;return true;
+        }
+        // Avoid blocking the UI during clipboard contention. Only retry before
+        // sending any keys, and only while the intended field is still current.
+        var data=new DataObject();data.SetText(text,TextDataFormat.UnicodeText);
+        uint previous=GetClipboardSequenceNumber();
+        for(int attempt=0;;attempt++){
+          try{Clipboard.SetDataObject(data,true,0,0);break;}
+          catch(ExternalException error){
+            if(error.ErrorCode!=unchecked((int)0x800401D0)||attempt>=4)return false;
+          }
+          await Task.Delay(40,token);
+          if(!Matches(target)||!Shortcuts.ModifiersDown(0)||GetClipboardSequenceNumber()!=previous)return false;
+        }
+        uint generation=GetClipboardSequenceNumber();
+        if(!Matches(target)||!Shortcuts.ModifiersDown(0)||token.IsCancellationRequested)return false;
+        return generation==GetClipboardSequenceNumber()&&Chord(0x11,0,0x56);
+      }catch(ExternalException){return false;}
+      finally{pasting=false;}
     }
   }
 }

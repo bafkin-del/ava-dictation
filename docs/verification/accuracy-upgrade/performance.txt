@@ -1,0 +1,10 @@
+METRIC: 12-edit burst UI milliseconds=6.51
+PASS: edit burst is debounced into one background suggestion pass
+PASS: replaced suggestion controls are disposed
+PASS: latest note still gets usable suggestions
+METRIC: mini idle CPU milliseconds=0.00 over 3.01 seconds
+PASS: settled mini does not repaint on idle timer ticks
+PASS: Small model is explicitly labeled faster
+PASS: warm model preference is opt-in
+PASS: recognition hint cannot inject response-file arguments
+Performance regression failures: 0

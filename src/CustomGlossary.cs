@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -8,23 +8,47 @@ namespace Ava {
   // terms, one "source = target" pair per line in Settings, saved locally.
   // Applied like the built-in tables with longest-phrase-first whole-phrase
   // matching. User output is protected while built-in transforms run.
-  // Malformed lines are ignored. All data arrives at runtime, so this file
-  // stays plain ASCII.
+  // Legacy preferences skip invalid rows. The editor reports the first error.
   internal static class CustomGlossary {
+    internal const int Limit=30;
     internal static Dictionary<string,string> Parse(string text){
+      string error;
+      return Parse(text,out error);
+    }
+    internal static Dictionary<string,string> Parse(string text,out string error){
       var pairs=new Dictionary<string,string>(StringComparer.Ordinal);
-      if(String.IsNullOrEmpty(text))return pairs;
-      foreach(string raw in text.Split(new char[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries)){
+      error=null;
+      int number=0;
+      foreach(string raw in (text??"").Replace("\r\n","\n").Replace('\r','\n').Split('\n')){
+        number++;
         string line=raw.Trim();
         if(line.Length==0)continue;
         int split=line.IndexOf('=');
-        if(split<=0||split>=120)continue;
-        string source=Normalize(line.Substring(0,split).Trim()),target=line.Substring(split+1).Trim();
-        if(source.Length==0||source.Length>60||target.Length==0||target.Length>60)continue;
-        if(pairs.Count>=30)break;
-        if(!pairs.ContainsKey(source))pairs.Add(source,target);
+        string source=split>0?Normalize(line.Substring(0,split).Trim()):"";
+        string target=split>0?line.Substring(split+1).Trim():"";
+        string problem=null;
+        if(source.Length==0||target.Length==0)problem="Use phrase = replacement.";
+        else if(source.Length>60||target.Length>60||split>=120)problem="Use up to 60 characters on each side.";
+        else if(pairs.ContainsKey(source))problem="This phrase is already defined.";
+        else if(pairs.Count>=Limit)problem="Use at most 30 pairs.";
+        else pairs.Add(source,target);
+        if(problem!=null&&error==null)error="Line "+number+": "+problem;
       }
       return pairs;
+    }
+    // One immutable matcher, replaced when the user's vocabulary changes.
+    private static readonly object CacheLock=new object();
+    private static string cachedGlossary;
+    private static Regex cachedMatcher;
+    private static Regex Matcher(string glossary,Dictionary<string,string> pairs){
+      lock(CacheLock){
+        if(cachedGlossary==glossary&&cachedMatcher!=null)return cachedMatcher;
+        var keys=pairs.Keys.OrderByDescending(k=>k.Length).ToList();
+        string pattern=@"https?://[^\s]+|www\.[^\s]+|[^\s@]+@[^\s@]+\.[^\s@]+|(?<term>(?<![\p{L}\p{M}\p{N}_\u200c/:@.\-])(?:"+String.Join("|",keys.Select(k=>Regex.Escape(Normalize(k)).Replace("ی","[یي]").Replace("ک","[کك]").Replace(@"\ ",@"[ \t\u200c]+")))+@")(?!(?:[\p{L}\p{M}\p{N}_\u200c/:@\-]|\.[\p{L}\p{N}])))";
+        cachedMatcher=new Regex(pattern,RegexOptions.CultureInvariant,TimeSpan.FromSeconds(2));
+        cachedGlossary=glossary;
+        return cachedMatcher;
+      }
     }
     internal static string Apply(string text,string glossary){
       return Apply(text,glossary,value=>value);
@@ -33,24 +57,24 @@ namespace Ava {
       if(String.IsNullOrEmpty(text))return text;
       var pairs=Parse(glossary);
       if(pairs.Count==0)return transform(text);
-      var keys=pairs.Keys.OrderByDescending(k=>k.Length).ToList();
-      string pattern=@"https?://[^\s]+|www\.[^\s]+|[^\s@]+@[^\s@]+\.[^\s@]+|(?<term>(?<![\p{L}\p{M}\p{N}_\u200c/:@.\-])(?:"+String.Join("|",keys.Select(k=>Regex.Escape(Normalize(k)).Replace("ی","[یي]").Replace("ک","[کك]").Replace(@"\ ",@"[ \t\u200c]+")))+@")(?!(?:[\p{L}\p{M}\p{N}_\u200c/:@\-]|\.[\p{L}\p{N}])))";
-      var matcher=new Regex(pattern,RegexOptions.Compiled|RegexOptions.CultureInvariant);
-      var lookup=pairs.ToDictionary(p=>Normalize(p.Key),p=>p.Value,StringComparer.Ordinal);
+
+      var matcher=Matcher(glossary,pairs);
+
       string prefix;
       do{prefix="AVACUSTOM"+Guid.NewGuid().ToString("N")+"X";}while(text.Contains(prefix)||glossary.Contains(prefix));
       var protectedText=new List<string>();
       string shielded=matcher.Replace(text,match=>{
-        protectedText.Add(match.Groups["term"].Success?lookup[Normalize(match.Value)]:match.Value);
+        protectedText.Add(match.Groups["term"].Success?pairs[Normalize(match.Value)]:match.Value);
         return prefix+(protectedText.Count-1).ToString(System.Globalization.CultureInfo.InvariantCulture)+"Z";
       });
       string result=transform(shielded);
-      for(int i=0;i<protectedText.Count;i++)result=result.Replace(prefix+i.ToString(System.Globalization.CultureInfo.InvariantCulture)+"Z",protectedText[i]);
-      return result;
+      if(protectedText.Count==0)return result;
+      return Regex.Replace(result,prefix+@"([0-9]+)Z",m=>protectedText[Int32.Parse(m.Groups[1].Value,System.Globalization.CultureInfo.InvariantCulture)]);
     }
+    internal static string KnownWords(string glossary){var pairs=Parse(glossary);return String.Join("\n",pairs.Keys.Concat(pairs.Values).Distinct());}
     internal static string Keys(string glossary){
       return String.Join("\n",Parse(glossary).Keys.ToArray());
     }
-    private static string Normalize(string text){return Regex.Replace(text.Replace('\u064a','\u06cc').Replace('\u0643','\u06a9'),"[ \t\u200c]+"," ");}
+    internal static string Normalize(string text){return Regex.Replace(text.Replace('\u064a','\u06cc').Replace('\u0643','\u06a9'),"[ \t\u200c]+"," ");}
   }
 }

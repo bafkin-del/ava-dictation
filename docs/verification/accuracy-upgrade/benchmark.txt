@@ -1,0 +1,9 @@
+PASS: matrix process exit code 0
+PASS: 32 completed CSV rows; 32 unique sample/model/configuration/repetition combinations
+PASS: both explicit languages, both models, four configurations and two repetitions present
+PASS: rows missing required metrics = 0
+PASS: leftover private benchmark manifests = 0
+PASS: active whisper-cli/whisper-server after cleanup = 0
+PASS: metric self-test and manifest/WAV/reference validation completed before inference
+NOTE: extra single public transcript diagnostic follows matrix, outside accuracy.csv
+GPU: baseline/after device snapshots recorded; no per-model VRAM peak measurement

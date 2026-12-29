@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -7,13 +7,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Ava {
-  // Miniature of the pill toolbar: a white circle with the same blue action
-  // button and glyphs as the pill record button, at 64 px. Rendered through
-  // a layered window at double resolution and downscaled, so the circular
-  // edge stays smooth on any background. Idle opacity is 0.6 and eases to 1
-  // while voice or work is active. Click toggles recording, drag moves it,
-  // right-click opens Settings / Full toolbar / Exit. Global shortcuts keep
-  // working because the hidden pill still owns its handle and hotkeys.
+  // Non-activating layered control. Its owner retains the registered shortcuts.
   internal sealed class MiniForm : Form {
     [StructLayout(LayoutKind.Sequential)] private struct Point2{public int X,Y;}
     [StructLayout(LayoutKind.Sequential)] private struct Size2{public int Width,Height;}
@@ -30,7 +24,7 @@ namespace Ava {
     private readonly Timer refresh=new Timer {Interval=150};
     private readonly ToolTip tip=new ToolTip();
     private readonly ContextMenuStrip menu;
-    private readonly Font glyph=new Font("Segoe MDL2 Assets",22);
+    private readonly Font glyph=new Font("Segoe MDL2 Assets",17);
     private readonly StringFormat centered=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center};
     private Point drag,origin;
     private bool moving,dragged;
@@ -45,22 +39,30 @@ namespace Ava {
     internal MiniForm(FloatingForm owner){
       this.owner=owner;
       AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;Font=new Font("Segoe UI",9);
-      Text="Ava mini";ClientSize=new Size(76,76);MinimumSize=new Size(76,76);FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;StartPosition=FormStartPosition.Manual;BackColor=Ui.Paper;
+      Text="Ava mini";ClientSize=new Size(56,56);MinimumSize=new Size(56,56);FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;StartPosition=FormStartPosition.Manual;BackColor=Ui.Paper;
       SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
       menu=new ContextMenuStrip{Font=new Font("Segoe UI",10)};
+      menu.Items.Add("Transcript preview",null,(s,e)=>owner.TogglePreview());
+      menu.Items.Add("Switch language",null,(s,e)=>owner.SwitchLanguage());
       menu.Items.Add("Settings",null,(s,e)=>owner.OpenSettings());
-      menu.Items.Add("Full toolbar",null,(s,e)=>owner.SetMini(false));
+      menu.Items.Add("Full toolbar",null,(s,e)=>owner.SwitchMode(false));
       menu.Items.Add("Exit Ava",null,(s,e)=>owner.Close());
-      ContextMenuStrip=menu;
+      ContextMenuStrip=menu;UpdateAppearance();
       MouseDown+=DragDown;MouseMove+=DragMove;MouseUp+=DragUp;
       Click+=async(s,e)=>{if(!dragged)await owner.Toggle();};
       refresh.Tick+=(s,e)=>RefreshNow();
       SetCircleRegion();
     }
+    internal void UpdateAppearance(){
+      string[] names=Ui.Persian?new[]{"نمایش یادداشت","تغییر زبان","تنظیمات","نمایش نوار","خروج از آوا"}:new[]{"Transcript preview","Switch language","Settings","Full toolbar","Exit Ava"};
+      for(int i=0;i<names.Length;i++)menu.Items[i].Text=names[i];
+      Ui.Menu(menu);paintedState=-1;
+    }
+    internal void Fit(){Constrain();}
     internal void ShowMini(){
       var area=Screen.FromPoint(owner.Location).WorkingArea;
       Location=new Point(Math.Max(area.Left,Math.Min(owner.Left,area.Right-Width)),Math.Max(area.Top,Math.Min(owner.Top,area.Bottom-Height)));
-      fade=0.7;Show();RefreshNow();refresh.Start();
+      Location=WindowPlacement.Restore(owner.MiniPosition,Size,Location);fade=1;Show();RefreshNow();refresh.Start();
     }
     internal void HideMini(){refresh.Stop();Hide();}
     private void SetCircleRegion(){
@@ -69,17 +71,18 @@ namespace Ava {
     }
     private void DragDown(object s,MouseEventArgs e){if(e.Button==MouseButtons.Left){drag=Cursor.Position;origin=Location;moving=true;dragged=false;}}
     private void DragMove(object s,MouseEventArgs e){if(moving&&e.Button==MouseButtons.Left){if(Math.Abs(Cursor.Position.X-drag.X)+Math.Abs(Cursor.Position.Y-drag.Y)>4)dragged=true;Location=new Point(origin.X+Cursor.Position.X-drag.X,origin.Y+Cursor.Position.Y-drag.Y);}}
-    private void DragUp(object s,MouseEventArgs e){moving=false;Constrain();}
+    private void DragUp(object s,MouseEventArgs e){moving=false;Constrain();owner.RememberMini();}
     private void Constrain(){var area=Screen.FromControl(this).WorkingArea;Location=new Point(Math.Max(area.Left,Math.Min(Left,area.Right-Width)),Math.Max(area.Top,Math.Min(Top,area.Bottom-Height)));}
     private void RefreshNow(){
       if(IsDisposed||Disposing||owner==null||owner.IsDisposed)return;
       bool talking=owner.VoiceActive||owner.IsBusy;
-      double target=talking?1.0:0.7;
-      fade+=(target-fade)*0.3;if(Math.Abs(target-fade)<0.02)fade=target;
+      double target=talking||owner.IsRecording||Ui.Reduced?1.0:0.92;
+      if(Ui.Reduced)fade=target;else fade+=(target-fade)*0.3;if(Math.Abs(target-fade)<0.02)fade=target;
       bool recording=owner.IsRecording;
-      string state=recording?(talking?"Listening to you":"Listening"):(owner.IsBusy?"Transcribing":(owner.State==DictationState.Ready||owner.State==DictationState.Inserted)?"Ready":"Click to dictate");
-      if(state!=previousTip){previousTip=state;tip.SetToolTip(this,state+". Right-click for settings.");AccessibleName="Ava microphone. "+state;}
-      int appearance=owner.IsBusy?2:recording?1:0,side=Math.Min(Width,Height),alpha=(int)Math.Round(fade*255);
+      string state=recording?Ui.T("Microphone on","میکروفون روشن")+" · "+owner.RecordingTime:owner.IsBusy?Ui.T("Transcribing","پردازش صدا"):Ui.T("Click to dictate","برای ضبط کلیک کنید");
+      if(state!=previousTip){previousTip=state;tip.SetToolTip(this,state+Ui.T(". Right-click for options."," • راست‌کلیک برای گزینه‌ها"));}
+      AccessibleName=recording?Ui.T("Stop recording","توقف ضبط"):Ui.T("Ava microphone","میکروفون آوا");
+      int appearance=owner.IsBusy?(recording?3:2):recording?1:0,side=Math.Min(Width,Height),alpha=(int)Math.Round(fade*255);
       if(IsHandleCreated&&(appearance!=paintedState||side!=paintedSide||alpha!=paintedAlpha||Location!=paintedLocation))PaintLayered(appearance,side,alpha);
     }
     private void DrawFace(Graphics graphics){
@@ -88,10 +91,13 @@ namespace Ava {
       float d=Math.Min(Width,Height);
       graphics.SmoothingMode=SmoothingMode.AntiAlias;graphics.PixelOffsetMode=PixelOffsetMode.HighQuality;graphics.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
       using(var back=new SolidBrush(busy?Ui.Wash:Ui.Paper))using(var edge=new Pen(Ui.Line))using(var path=Ui.Round(new RectangleF(1.5f,1.5f,d-3,d-3),(d-3)/2f)){graphics.FillPath(back,path);graphics.DrawPath(edge,path);}
-      float inner=48f,x=(Width-inner)/2f,y=(Height-inner)/2f;
-      using(var fill=new SolidBrush(recording?Ui.Hover:Ui.Accent))using(var path=Ui.Round(new RectangleF(x,y,inner,inner),inner/2f))graphics.FillPath(fill,path);
-      using(var ink=new SolidBrush(Color.White))graphics.DrawString(Char.ConvertFromUtf32(recording?0xe71a:busy?0xe711:0xe720),glyph,ink,new RectangleF(x,y,inner,inner),centered);
-      if(recording)using(var lift=new SolidBrush(Color.FromArgb(26,255,255,255)))using(var path=Ui.Round(new RectangleF(1.5f,1.5f,d-3,d-3),(d-3)/2f))graphics.FillPath(lift,path);
+      float inner=d*0.79f,x=(Width-inner)/2f,y=(Height-inner)/2f;
+      using(var fill=new SolidBrush(recording?Ui.Stop:Ui.Accent))using(var path=Ui.Round(new RectangleF(x,y,inner,inner),inner/2f))graphics.FillPath(fill,path);
+      using(var ink=new SolidBrush(Ui.OnAccent))graphics.DrawString(Char.ConvertFromUtf32(busy?0xe711:recording?0xe71a:0xe720),glyph,ink,new RectangleF(x,y,inner,inner),centered);
+      if(recording){
+        using(var ring=new SolidBrush(Ui.Paper))graphics.FillEllipse(ring,d*.65f,d*.1f,d*.23f,d*.23f);
+        using(var led=new SolidBrush(Ui.Stop))graphics.FillEllipse(led,d*.69f,d*.14f,d*.15f,d*.15f);
+      }
     }
     private void PaintLayered(int appearance,int side,int alpha){
       if(side<8)return;

@@ -1,0 +1,24 @@
+PASS: actual Windows Unicode paste without Enter.
+PASS: fa/en language hints, vocabulary and Unicode response handling (simulated provider).
+PASS: Auto voice gate opens on modulated speech, ignores steady room sound and extends on any speech-like buffer.
+PASS: high-noise strict gate and conservative audio cleanup.
+PASS: Persian suggestion options and patient-history abbreviation handling.
+PASS: Google REST routing, header-only key isolation, inline WAV, bilingual vocabulary prompt, thought filtering, incomplete response rejection, quota error and cancellation (simulated provider).
+PASS: compact visible topmost pill, no activation, both global shortcuts registered.
+PASS: attached empty/filled preview, real keyboard text editing and Escape preserving edits.
+PASS: reopened preview retains visible text; Insert restores and validates the original field; no Enter sent.
+PASS: Persian suggestion chips render inside the preview for typos and split half-space words.
+PASS: low-confidence words underline in the preview.
+PASS: mini circle UI switch preserves shortcuts and stays compact.
+PASS: Alt+Insert global insert preserved.
+PASS: actual global record/stop -> default microphone -> simulated provider -> automatic Unicode insertion; Listening/Transcribing/Inserted states.
+PASS: preview Insert refuses a different focused field.
+Preview error editor rectangle: 1540,228 to 1864,348; preview top 100
+PASS: provider failure shows full error alongside the retained visible transcript and keeps audio for retry.
+PASS: cancel retains text and recording.
+PASS: preview flips above near screen bottom and remains inside the monitor.
+PASS: native perimeter contains 612 partial-alpha pixels with transparent corners and center.
+PASS: actual smooth pill/preview perimeter captured over light and dark native backgrounds.
+PASS: offline default, disabled empty key field, both native model choices, draft isolation and smaller-model Save.
+PASS: real native Google/OpenAI selector, masked separate key drafts, Save/Cancel behavior and Google settings capture.
+LIMITATION: this suite simulates cloud responses. Run tests\run.ps1 -Offline for bundled local recognition; no API key is required.

@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -28,12 +29,13 @@ namespace Ava {
     internal const string SampleNumbersResult="یک بیمار با فشار 150 به اورژانس مراجعه کرد و دوز دوم را گرفت.";
     internal static string CheckNumbers(){string result=Apply(SampleNumbers);return result==SampleNumbersResult?null:result;}
     private static string Key(string token){return token.Replace('\u064a','\u06cc').Replace('\u0643','\u06a9');}
-    private static string Strip(string token){
-      int head=0,tail=token.Length;
+    private static string Strip(string token,out int head,out int tail){
+      head=0;tail=token.Length;
       while(head<tail&&char.IsPunctuation(token[head]))head++;
       while(tail>head&&char.IsPunctuation(token[tail-1]))tail--;
-      return head<tail?token.Substring(head,tail-head):"";
+      return token.Substring(head,tail-head);
     }
+    private static int Rank(long value){return value>=100?3:value>=20?2:1;}
     private static bool IsOrdinal(string key){
       if(Ordinals.Contains(key))return true;
       if(key.EndsWith("مین",StringComparison.Ordinal)&&key.Length>3){
@@ -51,30 +53,64 @@ namespace Ava {
       foreach(Match match in Token.Matches(text))spans.Add(Tuple.Create(match.Index,match.Value));
       var result=new StringBuilder();int cursor=0;
       for(int i=0;i<spans.Count;){
-        string core=Strip(spans[i].Item2),key=Key(core);
-        if(core.Length==0||Mixed.IsMatch(core)||IsOrdinal(key)||(!Cardinals.ContainsKey(key)&&key!="و"&&key!="نیم")){Verbatim(text,result,ref cursor,spans[i].Item1,spans[i].Item2);i++;continue;}
-        long total=0,current=0;bool fraction=false;int countCard=0,j=i,commitJ=i;long commitTotal=0;bool commitFraction=false;
+        int head,tail;
+        string core=Strip(spans[i].Item2,out head,out tail),key=Key(core);
+        if(core.Length==0||Mixed.IsMatch(core)||IsOrdinal(key)||!Cardinals.ContainsKey(key)){Verbatim(text,result,ref cursor,spans[i].Item1,spans[i].Item2);i++;continue;}
+        int start=spans[i].Item1+head;
+        long total=0,current=0,lastScale=long.MaxValue;bool fraction=false,scaleChain=true,previousScale=false;
+        int rank=4,countCard=0,j=i,commitJ=i,end=start,scaleJ=i,scaleEnd=start;long commitTotal=0;
         while(j<spans.Count){
-          string part=Strip(spans[j].Item2),partKey=Key(part);
-          if(part.Length==0||Mixed.IsMatch(part)||IsOrdinal(partKey))break;
-          if(partKey=="و"){j++;continue;}
-          if(partKey=="نیم"){if(countCard==0)break;fraction=true;j++;commitJ=j;commitTotal=total+current;commitFraction=true;continue;}
+          bool joined=false;
+          if(countCard>0){
+            if(end!=spans[j-1].Item1+spans[j-1].Item2.Length)break;
+            if(Key(spans[j].Item2)=="و"){joined=true;j++;if(j==spans.Count)break;}
+            if(text.Substring(end,spans[j].Item1-end).IndexOfAny(new[]{'\r','\n'})>=0)break;
+          }
+          int partHead,partTail;
+          string part=Strip(spans[j].Item2,out partHead,out partTail),partKey=Key(part);
+          if(part.Length==0||(countCard>0&&partHead!=0)||Mixed.IsMatch(part)||IsOrdinal(partKey))break;
+          if(partKey=="نیم"){
+            if(countCard==0||!joined||fraction)break;
+            fraction=true;commitJ=j+1;end=spans[j].Item1+partTail;j++;continue;
+          }
           long value;
           if(!Cardinals.TryGetValue(partKey,out value))break;
+          if(value>=1000){
+            if(value>=lastScale&&(current>0||fraction)){
+              commitJ=scaleJ;end=scaleEnd;commitTotal=total;fraction=false;break;
+            }
+            if(value==lastScale)break;
+            if(fraction&&(joined||previousScale))break;
+            if(joined&&(!previousScale||value>=lastScale))break;
+            if(countCard>0&&!joined&&value<lastScale&&current==0&&!fraction)break;
+            try{
+              if(value>lastScale){
+                if(!previousScale||!scaleChain)break;
+                total=checked(total*value);
+              }else{
+                total=checked(total+checked((current==0&&!fraction?1:current)*value)+(fraction?value/2:0));
+                if(lastScale!=long.MaxValue)scaleChain=false;
+              }
+            }catch(OverflowException){break;}
+            lastScale=value;current=0;rank=4;previousScale=true;fraction=false;
+          }else{
+            if(fraction)break;
+            int nextRank=Rank(value);
+            if(countCard>0&&(!joined||value==0||nextRank>=rank))break;
+            current+=value;rank=nextRank;previousScale=false;
+            if(total>0)scaleChain=false;
+          }
           countCard++;
-          if(value>=1000){current=(current==0?1:current)*value;total+=current;current=0;}
-          else current+=value;
-          commitJ=j+1;commitTotal=total+current;commitFraction=fraction;
+          commitJ=j+1;commitTotal=total+current;end=spans[j].Item1+partTail;
+          if(previousScale){scaleJ=commitJ;scaleEnd=end;}
           j++;
         }
         if(countCard==0){Verbatim(text,result,ref cursor,spans[i].Item1,spans[i].Item2);i++;continue;}
-        if(countCard==1&&!commitFraction){
-          string only=Key(Strip(spans[i].Item2));
-          if(only=="یک"||only=="نه"){Verbatim(text,result,ref cursor,spans[i].Item1,spans[i].Item2);i++;continue;}
+        if(countCard==1&&!fraction&&(key=="یک"||key=="نه")){
+          Verbatim(text,result,ref cursor,spans[i].Item1,spans[i].Item2);i++;continue;
         }
-        int start=spans[i].Item1,end=spans[commitJ-1].Item1+spans[commitJ-1].Item2.Length;
         result.Append(text,cursor,start-cursor);
-        result.Append(commitTotal.ToString()+(commitFraction?".5":""));
+        result.Append(commitTotal.ToString(CultureInfo.InvariantCulture)+(fraction?".5":""));
         cursor=end;i=commitJ;
       }
       result.Append(text,cursor,text.Length-cursor);

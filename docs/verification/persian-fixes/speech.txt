@@ -1,0 +1,5 @@
+PASS: real cold Persian recognition and cleanup; 82 characters; 1.53 seconds.
+PASS: real cold English recognition and cleanup; 108 characters; 1.35 seconds.
+PASS: real warm Persian recognition and cleanup; 82 characters; 1.76 seconds.
+PASS: real warm English recognition and cleanup; 108 characters; 0.32 seconds.
+PASS: zero cloud HTTP requests; worker released on exit.

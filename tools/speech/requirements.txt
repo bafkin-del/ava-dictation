@@ -1,0 +1,9 @@
+accelerate==1.16.0
+numpy==2.6.0
+peft==0.18.1
+pyarrow==27.0.0
+safetensors==0.8.0
+soundfile==0.14.0
+soxr==1.2.0
+# Install torch==2.8.0+cu126 separately from the PyTorch CUDA 12.6 index.
+transformers==4.57.6

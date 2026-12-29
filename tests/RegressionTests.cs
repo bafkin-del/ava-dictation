@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -26,8 +26,11 @@ namespace Ava {
     internal readonly List<bool> English = new List<bool>();
     internal int Status = 200;
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) {
-      string body = await request.Content.ReadAsStringAsync();
-      English.Add(body.Contains("verbatim in English"));
+      var languages = new List<string>();
+      foreach(var part in (MultipartFormDataContent)request.Content)
+        if(part.Headers.ContentDisposition.Name.Trim('"')=="languages[]")languages.Add(await part.ReadAsStringAsync());
+      RegressionTests.Require(languages.Count==1&&(languages[0]=="fa"||languages[0]=="en"),"Missing or invalid multipart language field.");
+      English.Add(languages[0]=="en");
       await Task.Delay(20, token);
       return new HttpResponseMessage((HttpStatusCode)Status) { Content = new StringContent("{\"text\":\"hello\"}") };
     }
@@ -36,7 +39,9 @@ namespace Ava {
     private static readonly List<string> Report = new List<string>();
     private static int failures;
     internal static void Require(bool value, string message) { if (!value) throw new Exception(message); }
-    internal static object Get(object value, string field) { return value.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(value); }
+    internal static object Get(object value, string field) { var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+      var info=value.GetType().GetField(field,flags);
+      return info!=null?info.GetValue(value):value.GetType().GetProperty(field,flags).GetValue(value,null); }
     internal static void Set(object value, string field, object data) { value.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(value, data); }
     internal static MethodInfo Method(Type type, string name) { return type.GetMethod(name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic); }
     internal static void Check(string name, Action test) {
@@ -123,7 +128,7 @@ namespace Ava {
       string reportPath = args[0];
       var host = new Form { Text = "Ava isolated reliability regression tests" };
       host.Shown += async (sender, eventArgs) => {
-        try { Glossary(); await Lifecycle(host); Preferences(reportPath); PreviewRegression.Run(); }
+        try { PersianTextRegression.Run(); NumberSafetyRegression.Run(); SuggestionSafetyRegression.Run(); RecorderRegression.Run(); ConfidenceRegression.Run(); ArgonRegression.Run(); Glossary(); await Lifecycle(host); Preferences(reportPath); PreviewRegression.Run(); RawPreviewRegression.Run(); await ReleaseRegression.Run(reportPath); RedesignTests.Run(reportPath); SpeechTests.Regression(reportPath); }
         catch (Exception error) { failures++; Log("FAIL: regression harness — " + error); }
         finally {
           Log("Regression failures: " + failures);

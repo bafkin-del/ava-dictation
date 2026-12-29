@@ -1,0 +1,5 @@
+PASS: Ava.RegressionTests warnings-as-errors compilation
+PASS: Ava.PerformanceTests warnings-as-errors compilation
+PASS: Ava.OfflineSmoke warnings-as-errors compilation
+PASS: Ava.WarmOfflineTests warnings-as-errors compilation
+PASS: Ava.AccuracyBenchmark warnings-as-errors compilation

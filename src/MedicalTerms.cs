@@ -74,7 +74,7 @@ namespace Ava {
     internal static string CheckExtra(){string result=Apply(SampleExtra);if(result!=SampleExtraResult)return result;string extra=Apply(SampleExtra2);return extra==SampleExtra2Result?null:extra;}
     internal const string SampleExtra2="بیمار سوف قلبی و تنگی نفس شبانه دارد.";
     internal const string SampleExtra2Result="بیمار murmur و PND دارد.";
-    internal static string KnownWords(){return String.Join("\n",Terms.Keys.Cast<string>().ToArray());}
+    internal static string KnownWords(){return String.Join("\n",Terms.Keys.Concat(Terms.Values).Distinct().ToArray());}
     private static string Key(string text){return Regex.Replace(text.Replace('ي','ی').Replace('ك','ک'),"[ \t\u200c]+"," ");}
     private static readonly Dictionary<string,string> Lookup=Terms.GroupBy(p=>Key(p.Key)).ToDictionary(g=>g.Key,g=>g.First().Value,StringComparer.Ordinal);
     private static readonly Regex Matcher=new Regex(@"https?://[^\s]+|www\.[^\s]+|[^\s@]+@[^\s@]+\.[^\s@]+|(?<term>(?<![\p{L}\p{M}\p{N}_\u200c/:@.\-])(?:"+String.Join("|",Lookup.Keys.OrderByDescending(k=>k.Length).Select(k=>Regex.Escape(k).Replace("ی","[یي]").Replace("ک","[کك]").Replace(@"\ ",@"[ \t\u200c]+")))+@")(?!(?:[\p{L}\p{M}\p{N}_\u200c/:@\-]|\.[\p{L}\p{N}])))",RegexOptions.Compiled|RegexOptions.CultureInvariant);

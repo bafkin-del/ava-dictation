@@ -1,40 +1,40 @@
-# GitHub preparation / آماده‌سازی برای گیت‌هاب
+# Publishing the Windows beta · انتشار نسخهٔ بتا
 
-The source folder is prepared locally. Nothing has been uploaded. The local GitHub CLI was signed out during preparation. No application source license has been chosen; choose one before advertising the project as open source. Start with a private repository if you want to decide later.
+Release target **v0.9.0-beta.1** · **Windows x64** · **GitHub prerelease**
 
-پوشهٔ کد برای انتشار آماده شده، اما چیزی بارگذاری نشده است. ابزار GitHub هنگام بررسی وارد حساب نبود. مجوز متن‌باز کد هم هنوز انتخاب نشده؛ می‌توانید ابتدا مخزن خصوصی بسازید و بعد دربارهٔ مجوز تصمیم بگیرید.
+## Prepare the candidate
 
-Suggested repository name: `ava-dictation`.
+1. Match the app, installer, English and Persian READMEs and release notes to the same version. Review the intended commit and file list. Check the source archive for secrets, local paths, private data and accidental binaries.
+2. Keep the runtime, trained weights, datasets, recordings, keys, settings, recovery data and test output outside the source tree. Include [LICENSE](../LICENSE), [third-party notices](../THIRD-PARTY.md), dependency notices and any applicable artwork terms.
+3. Build from the reviewed checkout. Run the [release checks](RELEASE-CHECKS.md). Record the actual platform, CPU installer path, models, skipped tests, failures and reruns in [beta verification](BETA-VERIFICATION.md). Distinguish recorded public speech from microphone testing and simulated providers from live cloud calls.
+4. Review the demo for personal details, keys, paths, unrelated windows and private speech. Confirm the settings and actions shown are available in the described configuration.
 
-Suggested description: **Offline Persian and English voice dictation for Windows, with a floating editor and optional cloud providers.**
+## Package the assets
 
-توضیح فارسی: **ابزار دیکتهٔ فارسی و انگلیسی برای ویندوز با پردازش آفلاین، پیش‌نمایش شناور و پشتیبانی اختیاری از سرویس‌های ابری.**
-
-## Upload when ready
-
-In PowerShell, open this source folder. The commands below are instructions for the owner, not actions already performed:
+Use a fresh output folder outside the checkout. After building and testing Ava, assemble the release installer and put the reviewed video alongside it. The installer embeds the app and license notices and downloads the pinned CPU engine and selected models during setup. Never upload an installed program directory.
 
 ```powershell
-git init -b main
-git status --short
-git add .
-git diff --cached --stat
-git diff --cached --check
-git commit -m "Prepare Ava source and bilingual documentation"
-gh auth login
-gh repo create ava-dictation --private --source . --remote origin --push
+$release = Join-Path $env:TEMP ('Ava-beta-' + [guid]::NewGuid().ToString('N'))
+$demo = Read-Host 'Full path to the reviewed Ava-demo.mp4'
+.\build.cmd
+if ($LASTEXITCODE -ne 0) { throw 'Application build failed' }
+.\installer\package.ps1 -OutputDirectory $release -Demo $demo
+Write-Output $release
 ```
 
-If Git asks for your author identity, configure your own name and a verified or GitHub no-reply email. Never put an API key in a Git command, commit message, README, remote URL, or workflow.
+The [packaging script](../installer/package.ps1) requires a fresh directory outside the checkout. It verifies all embedded resources against the local build and notices, copies the reviewed demo and creates the checksum file. Test that exact installer in a disposable location.
 
-Before committing, inspect staged files. `runtime/`, `models/`, compiled binaries, `.env` files, local settings, recordings, and recovery notes must stay excluded. Do not add them with `git add -f`. No `.env` file is needed to build Ava.
+If a binary or video changes, repeat the affected checks and regenerate the hashes. Check the two filenames and complete digests against the final files.
 
-پیش از ثبت، فایل‌های آمادهٔ ثبت را ببینید. مدل‌ها، موتور، فایل اجرایی، فایل‌های محیطی، تنظیمات، ضبط‌ها و یادداشت بازیابی نباید وارد مخزن شوند. کلید را در دستور، متن commit، آدرس remote یا workflow قرار ندهید. برای ساخت آوا فایل `.env` لازم نیست.
+## Review a draft release
 
-## Release packaging
+- Target the reviewed commit with tag `v0.9.0-beta.1`. Mark the draft as a prerelease. Confirm repository visibility and the intended audience before publishing.
+- Attach **AvaSetup.exe**, **Ava-demo.mp4** and **SHA256SUMS.txt**. Keep the automatic source archives separate from the installer instructions.
+- Explain the unsigned installer, prerequisites, model download sizes, offline cache, optional components, privacy and limitations in English and Persian. Link [setup](SETUP.md), [testing](beta/TESTING.md) and [benchmark methods](beta/BENCHMARKS.md).
+- Once published, verify the release links in both READMEs, download the assets, compare hashes and check that the video plays and the installer starts on the target platform. Report problems against the precise version and asset.
 
-Keep the Git repository small. If distributing a runnable Windows package, build from the reviewed source and package the required runtime/models separately with their notices, after checking redistribution terms. The source ZIP provided here deliberately excludes those large components. A compiled source-only artifact cannot perform offline recognition until its dependencies are provisioned.
+## پیش از انتشار
 
-For an initial public release, include requirements, known limitations, installation steps, dependency notices, a source license chosen by the owner, and a checksum for the release archive. Do not claim recognition accuracy from the small smoke-test sample set.
+نسخهٔ برنامه، نصب‌کننده و راهنمای فارسی و انگلیسی را با برچسب انتشار تطبیق دهید. آزمون‌های انجام‌شده، محدودیت‌ها و موارد بررسی‌نشده را ثبت کنید. مطمئن شوید کد منبع و ویدئو عاری از اطلاعات شخصی، ضبط خصوصی، کلید سرویس‌ها و مسیرهای محلی‌اند.
 
-برای بستهٔ اجرایی، شرایط بازتوزیع موتور و مدل‌ها و فایل‌های مجوز آن‌ها را بررسی کنید. ZIP فعلی فقط کد و مستندات است. پیش از انتشار عمومی، پیش‌نیازها، محدودیت‌ها، روش نصب، مجوز انتخابی و هش بستهٔ اجرایی را مشخص کنید.
+نصب‌کننده، ویدئوی بازبینی‌شده و فایل هش را به پیش‌نویس نسخهٔ آزمایشی پیوست کنید. اندازهٔ مدل‌ها، نبود امضای دیجیتال، روش نصب آفلاین و پیش‌نیازها را توضیح دهید. پس از انتشار، پیوندهای هر دو راهنما، هش فایل‌ها، پخش ویدئو و اجرای نصب‌کننده را بررسی کنید.

@@ -1,6 +1,16 @@
-# Offline components
+# Ava beta distribution
 
-Ava loads these components locally. No system CUDA toolkit is installed.
+Ava’s original source code and documentation are under the [MIT license](LICENSE). That grant excludes third-party material, model weights, training and evaluation datasets, and artwork. The Ava name and logo remain reserved. Permission is granted to reproduce the unmodified artwork and icons supplied in this repository as part of Ava and its documentation. No endorsement of forks is implied.
+
+## Windows installer
+
+AvaSetup.exe contains the application, notices and setup code. It fetches the official [whisper.cpp CPU x64 archive](https://github.com/ggml-org/whisper.cpp/releases/tag/b5454) and the model files you choose from their upstream hosts. The SHA-256 of whisper-bin-x64.zip is 6ba69e3482d7826214f90a6a9c84ca07782aec1e1d0c6a7c30c994fd5d816ccb. See the [whisper.cpp license](docs/WHISPER-CPP-LICENSE.txt), [Whisper license](docs/WHISPER-LICENSE.txt) and Givia credit below. The Hazm spelling list carries the [Hazm MIT notice](docs/HAZM-LICENSE.txt).
+
+The CUDA, TinyASR, Lombalo, FFmpeg, additional trained weights, datasets and proofreading packages described below are separate development or optional local components. They are excluded from the beta release assets. Their licenses apply independently. Do not redistribute a working installation as the release package.
+
+## Local development and optional component inventory
+
+The original Windows benchmark used the following GPU components.
 
 - whisper.cpp, official ggml-org nightly b5454 Windows CUDA 11.8 x64 release: https://github.com/ggml-org/whisper.cpp/releases/tag/b5454 . Original ZIP SHA256: e81c86c542be6e3d7b7245392d4e1c52ab6e5c61dbe38721754bc0ab59d4d027 . MIT license included in runtime/whisper/LICENSE-whisper.cpp.txt.
 - Optional model-warming executable `runtime/whisper/whisper-server.exe` is `Release/whisper-server.exe` from that same verified, already-local ZIP; SHA256 `99135FA0E14059E026EEF112DA991BDD7BA9B22B01259B31FB58446CA6D245E4`. The bundled CLI reports whisper.cpp 1.9.5; matching v1.9.5 CLI/server source was inspected for argument encoding, multipart fields and decoding parity. No new download or model was introduced. The server shares the existing MIT license and runtime DLLs.
@@ -9,3 +19,25 @@ Ava loads these components locally. No system CUDA toolkit is installed.
 - NVIDIA CUDA 11.8 runtime DLLs from the official whisper.cpp binary distribution. Additional cuBLAS 11.11.3.6 from NVIDIA’s CUDA 11.8 redistribution manifest: https://developer.download.nvidia.com/compute/cuda/redist/redistrib_11.8.0.json . cuBLAS ZIP SHA256: 67b0934a6359e4ee26fff823c356021589d392c4fd49ca12624f570edc08e2b9 . NVIDIA license included with the runtime.
 
 Public QA speech is from Perle-ai/ASR_Code_Switch, train row 400, revision 1cc5950241e02500c43e39e8f37cce93c2dca5fb: https://huggingface.co/datasets/Perle-ai/ASR_Code_Switch . The public QA recording is not included in the app package.
+
+## Optional local speech components
+
+* [TinyASR](https://github.com/dkaraush/tinyasr/tree/8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0), commit 8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0. The native DLL, language packs and VAD are kept in runtime/tinyasr alongside LICENSE and LICENSE-EXCEPTION.md. The project is GPLv3 with an additional distribution permission. Check corresponding source and redistribution obligations before publishing a package. [Silero VAD upstream](https://github.com/snakers4/silero-vad).
+* [Givia Whisper Large V3 Turbo Persian](https://huggingface.co/givia/whisper-large-v3-turbo-persian/tree/e817c3218df7ef652590f3e53b9035ab8f2c5fb2) by Givia, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Unchanged GGML model. SHA256 bca7276dbf3be1a99dd4d40e4fa91b0d2de1ebca54abdb61084d103c19dd7c83.
+* [CMUdict](https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690) by Carnegie Mellon University. The unmodified dictionary and copyright and license text are in runtime/tinyasr/cmudict.dict and CMUDICT-LICENSE. Dictionary SHA256 81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22.
+* [FFmpeg](https://ffmpeg.org/) via [imageio-ffmpeg](https://pypi.org/project/imageio-ffmpeg/0.8.2/), Windows x64 executable renamed ava-audio.exe. SHA256 3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec. The tested binary reports GPL version 3 or later with --enable-gpl and --enable-version3. It is not part of the installer. See [FFmpeg licensing](https://ffmpeg.org/legal.html).
+* [Neyshekar](https://huggingface.co/datasets/shekar-ai/Neyshekar), [Perle](https://huggingface.co/datasets/Perle-ai/ASR_Code_Switch) and [LibriSpeech](https://www.openslr.org/12) provide public experiment audio. The private experiment directory also uses [Whisper Small](https://huggingface.co/openai/whisper-small). Recordings, transcripts, adapters and binaries stay outside the Git source distribution.
+
+## Additional offline speech models
+
+* [Persian Lombalo](https://huggingface.co/lombalo/persian-lombalo/tree/9c1657431fe71192a6e04d017cd11fd3cd75a010) by Lombalo. The original en-fa.tzf is installed as runtime/tinyasr/lombalo.tzf with SHA-256 ab1d1a7c78eab2c372800789cb4a2e45f0b74564e860d392cd15bc345f839731. The [GPLv3 license file](https://huggingface.co/lombalo/persian-lombalo/blob/9c1657431fe71192a6e04d017cd11fd3cd75a010/LICENSE) matches runtime/tinyasr/LICENSE. Review the separate obligations for these weights before distribution.
+* Ava Bilingual is a modified copy of the Givia CC BY 4.0 Persian model credited above. It changes 16 decoder projections via a rank-8 adapter. The local ggml-ava-bilingual.bin has SHA-256 4ad6bf14f9726095eb0d4fef7a9cf98f54350f48d7ae93f0be32d33197a15416. The base file remains unchanged.
+* Public data for the adapter includes [Neyshekar](https://huggingface.co/datasets/shekar-ai/Neyshekar) from Shekar AI, [MLCommons Multilingual Spoken Words](https://huggingface.co/datasets/MLCommons/ml_spoken_words) by Mazumder et al. and [word-aligned LibriSpeech](https://huggingface.co/datasets/gilkeyio/librispeech-alignments) from gilkeyio, based on LibriSpeech by Panayotov et al. English training excerpts were cut, normalized and joined to Persian speech. The two English sources list [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+* Synthetic examples use [Hammseda's CC0 prompts](https://github.com/Meshkati/hammseda/tree/375d0e66a0f4d972b852f7c20ed45af7b8ff42b7/data/prompts) and [Persian VITS TTS by Ali Fathi](https://huggingface.co/alifthi/persian-TTS/tree/6187d7638c4f22ec8b1ab79a07f7f369ffd94661), CC BY 4.0. Voice data credits include LibriTTS-R by Zen et al. and Koizumi et al. and FLEURS by Conneau et al. at Google. The local experiment used Piper with eSpeak NG, adjusted some pronunciations and resampled the output. The synthesis engine and voices stay outside the app.
+
+## Ava Conversation and optional offline wording review
+
+* Powered by [tiny-ava (Mehdi Allahyari / OncillaAI)](https://huggingface.co/mehdi-hf/tiny-ava), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The training experiment used the v2 Parisa and Mana voices, varied pitch, rate and phonemes, and resampled the generated speech to 16 kHz. Credits include [tiny-voca by Muhammed Nazeem](https://github.com/n4ze3m/tiny-voca) and [Mana-TTS](https://huggingface.co/datasets/MahtaFetrat/Mana-TTS). No synthesis model is required for dictation.
+* [Persian G2P Tiny by Mehdi Allahyari](https://huggingface.co/mehdi-hf/persian-g2p-tiny) provided pronunciation estimates for original sentence patterns. Its model card lists MIT. Only the derived pronunciation table is included. English pronunciations use the CMU dictionary credited above.
+* Optional proofreading uses [Qwen3.5-4B, Q4_K_M quantization by ggml-org](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF), Apache 2.0, and [llama.cpp b13801](https://github.com/ggml-org/llama.cpp/releases/tag/b13801), MIT. The separate package includes the Apache, MIT and LLVM OpenMP notices. The weights and binaries are unchanged.
+* Conversation spelling uses a filtered and normalized list of Persian adverbs from [Hazm words.dat](https://github.com/roshan-research/hazm/blob/a399c8293c5165544aaef76ead78bda9f4275888/hazm/data/words.dat), copyright 2013 Alireza Nourian. See the [MIT license](docs/HAZM-LICENSE.txt).

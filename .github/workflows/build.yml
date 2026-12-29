@@ -13,7 +13,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
       - name: Build application and test entry points
@@ -24,7 +24,19 @@ jobs:
           $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           $sources = @((Get-ChildItem src,tests -Filter '*.cs').FullName)
           $references = @('/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Net.Http.dll', '/r:System.Web.Extensions.dll', '/r:System.Security.dll', ('/r:' + $env:WINDIR + '\Microsoft.NET\Framework64\v4.0.30319\WPF\UIAutomationClient.dll'), ('/r:' + $env:WINDIR + '\Microsoft.NET\Framework64\v4.0.30319\WPF\UIAutomationTypes.dll'))
-          foreach ($entry in 'RegressionTests','PerformanceTests','OfflineSmoke','WarmOfflineTests') {
+          foreach ($entry in 'RegressionTests','PerformanceTests','OfflineSmoke','WarmOfflineTests','AccuracyBenchmark','InteractionBenchmark','SpeechTests','WordingTests') {
             & $compiler /nologo /target:exe /platform:x64 /optimize+ /warnaserror+ ("/main:Ava.$entry") ("/out:$env:RUNNER_TEMP\Ava.$entry.exe") $references $sources
             if ($LASTEXITCODE -ne 0) { throw "Compilation failed: $entry" }
           }
+      - name: Run non-interactive checks
+        shell: powershell
+        run: |
+          .\tests\run.ps1 -Core -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ava-core')
+          if ($LASTEXITCODE -ne 0) { throw 'Core checks failed.' }
+          .\tests\benchmark.ps1 -SelfTest -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ava-metrics')
+          if ($LASTEXITCODE -ne 0) { throw 'Benchmark checks failed.' }
+      - name: Build installer and test harness
+        shell: powershell
+        run: |
+          .\installer\build.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ava-setup')
+          .\installer\build.ps1 -Tests -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ava-setup')

@@ -40,6 +40,15 @@ namespace Ava {
         image.Save(Path.Combine(Path.GetDirectoryName(report), name + ".png"));
       }
     }
+    private static bool EngineStillRunning() {
+      // A different installation may legitimately be transcribing at the same time.
+      foreach(var process in Process.GetProcessesByName("whisper-cli")){
+        using(process)try{
+          if(!process.HasExited&&String.Equals(process.MainModule.FileName,OfflineTranscriber.EnginePath,StringComparison.OrdinalIgnoreCase))return true;
+        }catch(InvalidOperationException){/* Process exited during enumeration. */}
+      }
+      return false;
+    }
     private static async Task Complete(FloatingForm floating, Task pending) {
       if (await Task.WhenAny(pending, Task.Delay(80000)) != pending) {
         await floating.Toggle(); await pending; throw new Exception("Offline test exceeded 80 seconds; cancelled its worker.");
@@ -48,19 +57,27 @@ namespace Ava {
     }
     private static async Task RecordSample(Form host, TextBox box, FloatingForm floating) {
       await TestDesktop.Focus(host,box);
+      Target expected=Native.Capture();
       await floating.Toggle(); Require(floating.IsRecording, "Offline recording action did not start.");
       await Complete(floating, floating.Toggle()); await Task.Delay(150);
+      if(floating.State!=DictationState.Inserted)Log("Field valid at completion="+Native.Matches(expected)+" host focused="+(Native.GetForegroundWindow()==host.Handle)+" status="+RegressionTests.Get(floating,"detail"));
       Require(!floating.IsBusy && floating.State == DictationState.Inserted, "Offline result was not inserted: " + floating.State);
       Require(box.Text == floating.LastText && box.Text.Length > 10, "Offline transcript did not reach the native field.");
     }
     [STAThread] private static void Main(string[] args) {
+      if(args.Length!=3||(args[2]!="--isolated"&&args[2]!="--desktop"))throw new ArgumentException("Expected --isolated or --desktop.");
+      Native.IsolatedTest=args[2]=="--isolated";
+      Log(Native.IsolatedTest?"MODE: isolated field transport":"MODE: desktop clipboard");
+      Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
       Native.SetProcessDPIAware(); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
       string report = args[0], samples = args[1];
       var host = new Form { Text = "Ava offline public-sample verification", ClientSize = new Size(680,260), StartPosition = FormStartPosition.CenterScreen };
-      var box = new TextBox { Multiline = true, Location = new Point(16,16), Size = new Size(648,228), Font = new Font("Tahoma",14) };
+      TextBox box = Native.IsolatedTest ? new IsolatedDestination() : new TextBox();
+      box.Multiline=true;box.Location=new Point(16,16);box.Size=new Size(648,228);box.Font=new Font("Tahoma",14);
       host.Controls.Add(box);
       host.Shown += async (sender, eventArgs) => {
         try {
+          if(Native.IsolatedTest)await WindowsFields.Check(host,Log);
           var handler = new OfflineRejectNetwork();
           var capture = new OfflineSampleCapture { Audio = File.ReadAllBytes(Path.Combine(samples,"persian-english.mp3")) };
           string[] before = Directory.GetDirectories(Path.GetTempPath(),"Ava-*");
@@ -69,15 +86,23 @@ namespace Ava {
             var watch = Stopwatch.StartNew();
             floating.SetEnglishMode(false); await RecordSample(host,box,floating);
             Require(System.Text.RegularExpressions.Regex.IsMatch(box.Text,"[\u0600-\u06ff]"),"Persian offline selection produced no Persian letters.");
-            Log("PASS: explicit Persian -> bundled GPU model -> native insertion; " + watch.Elapsed.TotalSeconds.ToString("F2") + " seconds.");
+            Log("PASS: explicit Persian -> offline model -> native insertion; " + watch.Elapsed.TotalSeconds.ToString("F2") + " seconds.");
             Capture(floating,report,"offline-persian-toolbar");
             capture.Audio = File.ReadAllBytes(Path.Combine(samples,"jfk.wav"));
             floating.SetEnglishMode(true); await RecordSample(host,box,floating);
             Require(box.Text.IndexOf("country",StringComparison.OrdinalIgnoreCase)>=0,"English public sample was not recognized in English.");
             Log("PASS: explicit English -> same offline model -> native English insertion.");
             floating.SetEnglishMode(false);await TestDesktop.Focus(host,box);
-            await Complete(floating,floating.RetryAudio());await Task.Delay(150);
-            Require(floating.State==DictationState.Inserted&&box.Text.IndexOf("country",StringComparison.OrdinalIgnoreCase)>=0,"Retry did not retain the English recording after selecting Persian.");
+            Target original=(Target)RegressionTests.Get(floating,"target");
+            Require(Native.Matches(original),"Test field identity changed before Retry.");
+            bool lostHost=false,lostBox=false;
+            using(var monitor=new System.Windows.Forms.Timer{Interval=80}){
+              monitor.Tick+=(s,e)=>{if(floating.IsBusy){lostHost|=Native.GetForegroundWindow()!=host.Handle;lostBox|=!box.Focused;}};
+              monitor.Start();await Complete(floating,floating.RetryAudio());monitor.Stop();
+            }
+            await Task.Delay(150);
+            if(lostHost||lostBox)Log("Fixture focus changed during retry. Window="+lostHost+" field="+lostBox);
+            Require(floating.State==DictationState.Inserted&&box.Text.IndexOf("country",StringComparison.OrdinalIgnoreCase)>=0,"Retry failed. state="+floating.State+" / audioEnglish="+RegressionTests.Get(floating,"audioEnglish")+" / target still valid="+Native.Matches((Target)RegressionTests.Get(floating,"target"))+" / status="+RegressionTests.Get(floating,"detail"));
             Require((bool)RegressionTests.Get(floating,"audioEnglish"),"Retry changed the retained audio language.");
             Log("PASS: English recording Retry remains English after selecting Persian for the next recording.");
             floating.TogglePreview();await Task.Delay(200);Capture(floating.Preview,report,"offline-english-preview");floating.TogglePreview();
@@ -91,13 +116,14 @@ namespace Ava {
             }
             using(var settings=new SettingsDialog(new SpeechSettings(),"",true,englishMode:true)) {
               settings.Show();await Task.Delay(150);
-              var language=settings.Controls.OfType<ComboBox>().Single(control=>control.AccessibleName=="Dictation language");
-              settings.ScrollControlIntoView(language);Capture(settings,report,"offline-language-settings");
+              var language=settings.Fields<ComboBox>().Single(control=>control.AccessibleName=="Dictation language");
+              settings.Controls.OfType<TabControl>().Single().SelectedTab=(TabPage)language.Parent;Capture(settings,report,"offline-language-settings");
               Require(language.SelectedIndex==1,"Settings ignored English selection.");settings.Close();
             }
+            Require(!(bool)RegressionTests.Get(floating,"editedNote"),"Opening a preview incorrectly marked the unedited note as edited.");
             Task pending=floating.RetryAudio();await Task.Delay(150);await floating.Toggle();await pending;
             Require(!floating.IsBusy&&floating.State==DictationState.Error,"Offline cancellation did not finish cleanly.");
-            Require(Process.GetProcessesByName("whisper-cli").Length==0,"Offline worker survived cancellation.");
+            Require(!EngineStillRunning(),"Offline worker survived cancellation.");
             Require(Directory.GetDirectories(Path.GetTempPath(),"Ava-*").Length==before.Length,"Offline temporary files leaked.");
             Require(handler.Calls==0,"Offline path made HTTP requests.");
             Log("PASS: offline cancel releases worker/temp files; zero cloud HTTP calls.");floating.Close();

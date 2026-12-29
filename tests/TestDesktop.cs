@@ -4,6 +4,19 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Ava {
+  // Only for the in-process transport. Do not accept unrelated interactive
+  // typing, IME composition or clipboard content during a long public-audio run.
+  // Normal desktop tests still use a standard TextBox.
+  internal sealed class IsolatedDestination : TextBox {
+    internal IsolatedDestination(){ShortcutsEnabled=false;ImeMode=ImeMode.Disable;}
+    protected override void OnKeyDown(KeyEventArgs e){e.SuppressKeyPress=true;}
+    protected override void OnKeyPress(KeyPressEventArgs e){e.Handled=true;}
+    protected override void WndProc(ref Message m){
+      if(m.Msg==0x0302||m.Msg==0x0300||m.Msg==0x0303||m.Msg==0x0304)return;
+      base.WndProc(ref m);
+    }
+  }
+
   internal static class TestDesktop {
     // A long-running test may lose Windows' permission to activate a window.
     // Synthetic Alt is only used by test fixtures; production never does this.
@@ -14,7 +27,12 @@ namespace Ava {
         Native.SendInput((uint)keys.Length,keys,Marshal.SizeOf(typeof(Native.Input)));
         Native.SetForegroundWindow(host.Handle);host.Activate();box.Focus();await Task.Delay(150);
       }
-      RegressionTests.Require(Native.GetForegroundWindow()==host.Handle&&Native.Capture().Editable,"Isolated test field could not obtain foreground focus.");
+      // Two consistent snapshots of the intended control, not just any editable field.
+      for(int i=0;i<20;i++){
+        var a=Native.Capture();await Task.Delay(40);
+        if(a.Window==host.Handle&&a.Focus==box.Handle&&box.Focused&&Native.Matches(a))return;
+      }
+      throw new InvalidOperationException("Test field could not obtain stable foreground focus.");
     }
   }
 }

@@ -1,0 +1,1 @@
+FAIL: Test field did not obtain foreground focus.

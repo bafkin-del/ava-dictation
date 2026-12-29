@@ -29,3 +29,39 @@ last-note.dat
 .vs/
 bin/
 obj/
+
+# Generated assistant evidence and source exports
+/.omo/
+/ava-source-bundle.txt
+
+# Local experiments and personal spelling data
+spellings.dat
+__pycache__/
+*.pyc
+*.safetensors
+*.parquet
+*.jsonl
+/tools/speech/private/
+/tools/speech/runs/
+
+# Local release evidence and downloaded files
+/docs/verification/argon-followup/review-*
+/docs/verification/argon-followup/visual-*
+/docs/verification/accuracy-upgrade/final-review.md
+/dist/
+/release-assets/
+*.bundle
+*.srt
+*.gguf
+*.whl
+*.tzf
+*.pfx
+*.p12
+*.onnx
+*.aac
+*.ogg
+*.flac
+*.opus
+*.webm
+*.mp4
+*.vtt

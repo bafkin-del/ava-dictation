@@ -18,6 +18,7 @@ namespace Ava {
     }
     private void Changed(object sender,EventArgs e){Render();}
     private void Closed(object sender,FormClosedEventArgs e){Dispose();}
+    internal void RefreshBorder(){Render();}
     private void Render() {
       if(Handle==IntPtr.Zero)return;
       if(!owner.Visible||owner.WindowState==FormWindowState.Minimized){ShowWindow(Handle,0);return;}
