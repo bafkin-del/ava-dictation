@@ -17,8 +17,8 @@ $options = @(
     '/nologo', '/platform:x64', '/optimize+', '/warnaserror+', '/codepage:65001',
     '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:Microsoft.CSharp.dll',
     '/r:System.IO.Compression.dll',
-    "/win32icon:$root\Ava.ico", "/out:$target",
-    "$PSScriptRoot\Payload.cs", "$PSScriptRoot\Installer.cs", "$PSScriptRoot\Setup.cs"
+    "/win32icon:$root\assets\Ava.ico", "/out:$target",
+    "$PSScriptRoot\Payload.cs", "$PSScriptRoot\Installer.cs", "$PSScriptRoot\Setup.cs", "$PSScriptRoot\SetupStyle.cs"
 )
 foreach ($relative in $inputs) {
     $file = Join-Path $root $relative

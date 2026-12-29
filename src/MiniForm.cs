@@ -24,8 +24,6 @@ namespace Ava {
     private readonly Timer refresh=new Timer {Interval=150};
     private readonly ToolTip tip=new ToolTip();
     private readonly ContextMenuStrip menu;
-    private readonly Font glyph=new Font("Segoe MDL2 Assets",17);
-    private readonly StringFormat centered=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center};
     private Point drag,origin;
     private bool moving,dragged;
     private double fade=0.7;
@@ -67,7 +65,7 @@ namespace Ava {
     internal void HideMini(){refresh.Stop();Hide();}
     private void SetCircleRegion(){
       float d=Math.Min(Width,Height);if(d<8)return;
-      using(var path=new GraphicsPath()){path.AddEllipse(0,0,d,d);Region=new Region(path);}
+      using(var path=new GraphicsPath()){path.AddEllipse(0,0,d,d);var old=Region;Region=new Region(path);if(old!=null)old.Dispose();}
     }
     private void DragDown(object s,MouseEventArgs e){if(e.Button==MouseButtons.Left){drag=Cursor.Position;origin=Location;moving=true;dragged=false;}}
     private void DragMove(object s,MouseEventArgs e){if(moving&&e.Button==MouseButtons.Left){if(Math.Abs(Cursor.Position.X-drag.X)+Math.Abs(Cursor.Position.Y-drag.Y)>4)dragged=true;Location=new Point(origin.X+Cursor.Position.X-drag.X,origin.Y+Cursor.Position.Y-drag.Y);}}
@@ -90,10 +88,11 @@ namespace Ava {
       bool busy=owner!=null&&!owner.IsDisposed&&owner.IsBusy;
       float d=Math.Min(Width,Height);
       graphics.SmoothingMode=SmoothingMode.AntiAlias;graphics.PixelOffsetMode=PixelOffsetMode.HighQuality;graphics.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-      using(var back=new SolidBrush(busy?Ui.Wash:Ui.Paper))using(var edge=new Pen(Ui.Line))using(var path=Ui.Round(new RectangleF(1.5f,1.5f,d-3,d-3),(d-3)/2f)){graphics.FillPath(back,path);graphics.DrawPath(edge,path);}
-      float inner=d*0.79f,x=(Width-inner)/2f,y=(Height-inner)/2f;
-      using(var fill=new SolidBrush(recording?Ui.Stop:Ui.Accent))using(var path=Ui.Round(new RectangleF(x,y,inner,inner),inner/2f))graphics.FillPath(fill,path);
-      using(var ink=new SolidBrush(Ui.OnAccent))graphics.DrawString(Char.ConvertFromUtf32(busy?0xe711:recording?0xe71a:0xe720),glyph,ink,new RectangleF(x,y,inner,inner),centered);
+      RibbonInk.Surface(graphics,new Size((int)d,(int)d),d/2,false);
+      float inner=d*.82f,x=(Width-inner)/2f,y=(Height-inner)/2f;
+      var face=new RectangleF(x,y,inner,inner);
+      RibbonInk.Accent(graphics,face,inner/2f,recording,false,false);
+      RibbonInk.Microphone(graphics,face,recording,busy);
       if(recording){
         using(var ring=new SolidBrush(Ui.Paper))graphics.FillEllipse(ring,d*.65f,d*.1f,d*.23f,d*.23f);
         using(var led=new SolidBrush(Ui.Stop))graphics.FillEllipse(led,d*.69f,d*.14f,d*.15f,d*.15f);
@@ -119,6 +118,6 @@ namespace Ava {
     protected override void OnShown(EventArgs e){base.OnShown(e);SetCircleRegion();Constrain();}
     protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);SetCircleRegion();}
     protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);DrawFace(e.Graphics);}
-    protected override void Dispose(bool disposing){if(disposing){refresh.Dispose();glyph.Dispose();centered.Dispose();tip.Dispose();menu.Dispose();if(cachedFace!=null){cachedFace.Dispose();cachedFace=null;}}base.Dispose(disposing);}
+    protected override void Dispose(bool disposing){if(disposing){refresh.Dispose();tip.Dispose();menu.Dispose();if(cachedFace!=null){cachedFace.Dispose();cachedFace=null;}}base.Dispose(disposing);}
   }
 }

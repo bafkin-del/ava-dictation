@@ -185,8 +185,11 @@ namespace Ava {
             floating.Show();await Task.Delay(200);
             Require(Native.IsWindowVisible(floating.Handle)&&floating.HotkeysReady,"Toolbar visibility or global shortcut registration failed.");
             Require(Native.GetForegroundWindow()==form.Handle,"Pill stole focus from the text field.");
-            Require(Math.Abs(floating.Height-64*floating.Width/360.0)<3,"Pill is not compact at this display scale.");
+            using(var dpi=floating.CreateGraphics()){
+              Require(Math.Abs(floating.Height-FloatingForm.BarHeight*dpi.DpiX/96f)<3&&floating.Width<=Screen.FromControl(floating).WorkingArea.Width,"Pill is not compact at this display scale.");
+            }
             Capture(floating,output,"pill-ready");floating.SetState(DictationState.Idle,"Click a text field, then press Ctrl+Alt+Space.");Capture(floating,output,"pill-idle");floating.SetState(DictationState.Setup,"Add an OpenAI API key in Settings before transcribing.");Capture(floating,output,"pill-setup");floating.SetState(DictationState.Ready,"QA simulation: sample text, not live recognition.");report.Add("PASS: compact visible topmost pill, no activation, both global shortcuts registered.");
+            floating.Top=Screen.FromControl(floating).WorkingArea.Top+24;
             floating.LastText="";floating.TogglePreview();await Task.Delay(180);
             Require(floating.Preview!=null,"Preview did not expand.");Capture(floating.Preview,output,"preview-empty");
             Require(floating.Preview.Top>=floating.Bottom,"Preview is not anchored below the pill.");
@@ -214,7 +217,7 @@ namespace Ava {
             floating.Preview.Editor.Text=sample;floating.TogglePreview();form.Activate();box.Focus();await Task.Delay(150);
             floating.SetMini(true);await Task.Delay(300);
             Require(!floating.Visible&&floating.Mini!=null&&floating.Mini.Visible,"Mini circle did not take over.");
-            Require(floating.Mini.Width==floating.Mini.Height&&Math.Abs(floating.Mini.Width-56*floating.Width/360.0)<3,"Mini circle is not compact.");
+            Require(floating.Mini.Width==floating.Mini.Height&&Math.Abs(floating.Mini.Width-56*floating.Height/(double)FloatingForm.BarHeight)<3,"Mini circle is not compact.");
             Require(floating.HotkeysReady,"Global shortcuts lost in mini mode.");
             floating.SetMini(false);await Task.Delay(300);
             Require(floating.Visible&&!floating.Mini.Visible,"Full toolbar did not restore.");

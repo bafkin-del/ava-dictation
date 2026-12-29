@@ -128,7 +128,7 @@ namespace Ava {
       string reportPath = args[0];
       var host = new Form { Text = "Ava isolated reliability regression tests" };
       host.Shown += async (sender, eventArgs) => {
-        try { PersianTextRegression.Run(); NumberSafetyRegression.Run(); SuggestionSafetyRegression.Run(); RecorderRegression.Run(); ConfidenceRegression.Run(); ArgonRegression.Run(); Glossary(); await Lifecycle(host); Preferences(reportPath); PreviewRegression.Run(); RawPreviewRegression.Run(); await ReleaseRegression.Run(reportPath); RedesignTests.Run(reportPath); SpeechTests.Regression(reportPath); }
+        try { PersianTextRegression.Run(); NumberSafetyRegression.Run(); SuggestionSafetyRegression.Run(); RecorderRegression.Run(); ConfidenceRegression.Run(); ArgonRegression.Run(); Glossary(); await Lifecycle(host); Preferences(reportPath); PreviewRegression.Run(); RawPreviewRegression.Run(); await ReleaseRegression.Run(reportPath); RedesignTests.Run(reportPath); await RibbonTests.Run(reportPath); SpeechTests.Regression(reportPath); }
         catch (Exception error) { failures++; Log("FAIL: regression harness — " + error); }
         finally {
           Log("Regression failures: " + failures);

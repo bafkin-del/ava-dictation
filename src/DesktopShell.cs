@@ -42,12 +42,12 @@ namespace Ava {
       if(open)OpenPreview(previewTarget);
     }
     private void ApplyShell(){
-      BackColor=Ui.Paper;ForeColor=Ui.Ink;
-      foreach(Control c in Controls)c.BackColor=Ui.Paper;
-      status.Font=Ui.Face(10.5f,true);hint.Font=Ui.Face(9);
+      BackColor=Ui.Contrast?Ui.Paper:Color.FromArgb(8,27,54);ForeColor=RibbonInk.Ink;
+      foreach(Control c in Controls)c.BackColor=Color.Transparent;
+      status.Font=Ui.Face(9.75f,true);hint.Font=Ui.Face(8.5f);primary.Font=Ui.Face(10,true);
       record.ForeColor=Ui.OnAccent;expand.ForeColor=more.ForeColor=languageSwitch.ForeColor=Ui.Ink;
       status.RightToLeft=hint.RightToLeft=Ui.Persian?RightToLeft.Yes:RightToLeft.No;
-      hint.ForeColor=Ui.Muted;
+      hint.ForeColor=RibbonInk.Secondary;
       more.AccessibleName=Ui.T("More options","گزینه‌های بیشتر");
       Expanded(preview!=null);
       tooltip.SetToolTip(expand,Ui.T("Transcript preview","پیش‌نمایش یادداشت"));
@@ -67,16 +67,6 @@ namespace Ava {
       if(edges!=null)edges.RefreshBorder();
       Invalidate(true);
     }
-    private void PositionToolbar(bool meter){
-      float scale=ClientSize.Width/360f;
-      Action<Control,int,int,int,int> place=(c,x,y,w,h)=>{
-        if(Ui.Persian)x=360-x-w;
-        c.SetBounds((int)Math.Round(x*scale),(int)Math.Round(y*scale),(int)Math.Round(w*scale),(int)Math.Round(h*scale));
-      };
-      place(record,10,10,44,44);place(status,65,10,meter?138:160,23);place(hint,65,34,meter?138:160,21);
-      place(signal,205,20,47,24);place(languageSwitch,meter?261:230,15,40,34);
-      place(expand,274,14,34,36);place(more,310,14,36,36);
-    }
     private string StateTitle(DictationState value){
       switch(value){
         case DictationState.Waiting:return Ui.T("Mic on","میکروفون روشن");
@@ -92,7 +82,11 @@ namespace Ava {
     }
     private void ShowTime(int seconds){
       status.Text=Ui.T("Listening  ","ضبط  ")+Ui.Ltr(TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss"));
-      languageSwitch.Text=englishMode||IsEnglishHeld()?"EN":"FA";
+      bool english=englishMode||IsEnglishHeld();
+      if(englishSwitch.Selected!=english){
+        englishSwitch.Selected=english;languageSwitch.Selected=!english;
+        englishSwitch.Invalidate();languageSwitch.Invalidate();
+      }
     }
     private string VisibleMessage(){
       if(State!=DictationState.Error&&State!=DictationState.Setup){

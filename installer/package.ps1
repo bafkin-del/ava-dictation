@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$OutputDirectory,
     [Parameter(Mandatory)][string]$Demo
@@ -13,9 +13,11 @@ if ($out.StartsWith($root + '\',[StringComparison]::OrdinalIgnoreCase) -or $out 
 if (Get-ChildItem -LiteralPath $out -Force) { throw 'Choose an empty release directory.' }
 $exe=Join-Path $root 'Ava.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Build Ava first with build.cmd.' }
-if ((Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -ne '0.9.0-beta.1') { throw 'Unexpected app version.' }
+if ((Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -ne '0.9.0-beta.2') { throw 'Unexpected app version.' }
 & "$PSScriptRoot\build.ps1" -OutputDirectory $out
 $setup=Join-Path $out 'AvaSetup.exe'
+$version=(Get-Item -LiteralPath $setup).VersionInfo
+if ($version.ProductVersion -ne '0.9.0-beta.2' -or $version.FileVersion -ne '0.9.0.2') { throw 'Unexpected installer version.' }
 $installer=[Reflection.Assembly]::Load([IO.File]::ReadAllBytes($setup))
 $inputs=@('Ava.exe','LICENSE','THIRD-PARTY.md','docs\HAZM-LICENSE.txt','docs\WHISPER-CPP-LICENSE.txt','docs\WHISPER-LICENSE.txt')
 if ($installer.GetManifestResourceNames().Length -ne $inputs.Length) { throw 'Unexpected embedded files.' }

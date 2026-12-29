@@ -20,7 +20,7 @@ namespace Ava {
     internal int PauseSeconds,FollowUpSeconds;
     private readonly TabControl pages=new SectionPages();
     private TabPage Page(string title){
-      var page=new TabPage(title){BackColor=Ui.Paper,AutoScroll=true};
+      var page=new SectionPage(title);
       pages.TabPages.Add(page);return page;
     }
     private static T Place<T>(Control parent,T control,int y,int x=20,int width=440,int height=26) where T:Control {
@@ -30,13 +30,13 @@ namespace Ava {
       return control;
     }
     private static Label Caption(Control page,string title,int y,int width=440){
-      return Place(page,new Label{Text=title,ForeColor=Ui.Ink},y,20,width);
+      return Place(page,new Label{Text=title,ForeColor=Ui.Ink,Font=Ui.Face(9.5f,true)},y,20,width,21);
     }
     private static CheckBox Option(Control page,string text,bool value,int y,string name=null){
-      return Place(page,new CheckBox{Text=text,Checked=value,AccessibleName=name??text},y,20,440,29);
+      return Place(page,new DialogSwitch{Text=text,Checked=value,AccessibleName=name??text},y,20,440,29);
     }
     private static ComboBox Choices(Control page,string title,int y){
-      return Place(page,new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName=title},y);
+      return Place(page,new DialogChoice{DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName=title},y);
     }
     private static TextBox Binding(Control page,string label,int y){
       Caption(page,label,y+3,247);
@@ -49,11 +49,11 @@ namespace Ava {
       var draft=original.Copy();string draftMicrophone=microphoneKey??"";
       SuspendLayout();
       AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
-      Text=Ui.T("Ava · Settings","آوا · تنظیمات");ClientSize=new Size(706,580);StartPosition=FormStartPosition.CenterScreen;
+      Text=Ui.T("Ava · Settings","آوا · تنظیمات");ClientSize=new Size(734,606);StartPosition=FormStartPosition.CenterScreen;
       FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;MinimizeBox=false;TopMost=true;
       BackColor=Ui.Canvas;ForeColor=Ui.Ink;Font=Ui.Face(10);
       pages.AccessibleName=Ui.T("Settings sections","بخش‌های تنظیمات");
-      Place(this,pages,64,202,486,442);
+      Place(this,pages,69,219,492,460);
       pages.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom;
       var recording=Page(Ui.T("Recording","ضبط صدا"));
       var speech=Page(Ui.T("Speech","موتور گفتار"));
@@ -73,11 +73,11 @@ namespace Ava {
       var keyBox=Place(speech,new TextBox {UseSystemPasswordChar=true},216);
       var warm=Option(speech,Ui.T("Keep model warm for two minutes after use","نگهداری مدل در حافظه تا دو دقیقه پس از استفاده"),keepOfflineWarm,218,"Keep offline model warm");
       Caption(speech,Ui.T("Dictation language","زبان گفتار"),261,200);
-      var language=Place(speech,new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName=Ui.T("Dictation language","زبان گفتار")},257,222,238);
+      var language=Place(speech,new DialogChoice{DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName=Ui.T("Dictation language","زبان گفتار")},257,222,238);
       language.Items.AddRange(new object[]{Ui.T("Persian (FA)","فارسی (FA)"),Ui.T("English (EN)","انگلیسی (EN)")});language.SelectedIndex=englishMode?1:0;
-      var readiness=Place(speech,new Label{ForeColor=Ui.Muted,AccessibleName="Local setup status"},296,20,440,55);
-      var microphone=Place(recording,new Button{Text=Ui.T("Microphone and test…","انتخاب و آزمون صدا…"),AccessibleName="Choose and test microphone"},15,20,210,35);
-      var micStatus=Place(recording,new Label{ForeColor=Ui.Muted},23,244,218,30);
+      var readiness=Place(speech,new Label{ForeColor=Ui.Muted,AccessibleName="Local setup status"},299,20,440,55);
+      var microphone=Place(recording,new DialogButton{Text=Ui.T("Microphone and test…","انتخاب و آزمون صدا…"),AccessibleName="Choose and test microphone"},15,20,210,35);
+      var micStatus=Place(recording,new Label{ForeColor=Ui.Muted},23,244,216,30);
       Action refreshMic=()=>{
         var devices=Microphones.All();
         int matches=devices.Count(device=>device.Key==draftMicrophone);
@@ -87,34 +87,39 @@ namespace Ava {
       microphone.Click+=(s,e)=>{using(var audio=new MicrophoneDialog(draftMicrophone))if(audio.ShowDialog(this)==DialogResult.OK)draftMicrophone=audio.MicrophoneKey;refreshMic();};
       pages.SelectedIndexChanged+=(s,e)=>{if(pages.SelectedTab==recording)refreshMic();};
       var noise=Option(recording,Ui.T("High-noise mode for wards and cafés","حذف نویز برای محیط‌های شلوغ"),highNoise,62,"High-noise mode");
-      Caption(recording,Ui.T("Recording mode","حالت ضبط"),112).Font=Ui.Face(10,true);
-      Mode(recording,Ui.T("Toggle with the same shortcut to start and stop","با فشردن میان‌بر، ضبط را شروع یا متوقف کنید"),!hold&&!autoMode,143);
+      var modeTitle=Caption(recording,Ui.T("Recording mode","حالت ضبط"),112);
+      var toggleMode=Mode(recording,Ui.T("Toggle with the same shortcut to start and stop","با فشردن میان‌بر، ضبط را شروع یا متوقف کنید"),!hold&&!autoMode,143);
       var holdMode=Mode(recording,Ui.T("Hold the shortcut to talk and release to finish","میان‌بر را نگه دارید و برای پایان رها کنید"),hold&&!autoMode,180);
       var pause=Mode(recording,Ui.T("Auto · pause between phrases","خودکار • مکث بین عبارت‌ها"),autoMode,217,"Auto mode");
-      var pauseLabel=Caption(recording,Ui.T("Pause before finishing a phrase (seconds)","مکث برای پایان عبارت (ثانیه)"),270,344);
-      var pauseTime=Place(recording,new NumericUpDown{Minimum=1,Maximum=8,Value=pauseSeconds,AccessibleName="Pause seconds"},266,372,88);
-      var waitLabel=Caption(recording,Ui.T("Wait for more speech (seconds)","زمان انتظار برای ادامهٔ گفتار (ثانیه)"),312,344);
-      var waitTime=Place(recording,new NumericUpDown{Minimum=5,Maximum=60,Value=followUpSeconds,AccessibleName="Follow-up seconds"},308,372,88);
-      var explanation=Place(recording,new Label{Text=Ui.T("Auto keeps the microphone on between phrases. Stop ends the session.","در حالت خودکار میکروفون بین عبارت‌ها روشن می‌ماند. برای پایان، توقف را بزنید."),ForeColor=Ui.Muted},359,20,440,64);
-      Action syncTimes=()=>{pauseLabel.Visible=waitLabel.Visible=pauseTime.Visible=waitTime.Visible=explanation.Visible=pause.Checked;};
-      pause.CheckedChanged+=(s,e)=>syncTimes();syncTimes();
-      var liveChoice=Option(recording,Ui.T("Live draft while recording offline","پیش‌نویس زنده هنگام ضبط آفلاین"),showLive,434);
-      var compareChoice=Option(recording,Ui.T("Compare TinyASR and Whisper before insertion","مقایسهٔ متن‌ها پیش از درج"),compareResults,471);
-      var notesChoice=Option(recording,Ui.T("Notes only · disable insertion and Copy","فقط یادداشت • بدون درج و کپی"),onlyNotes,508);
-      Action positionDraft=()=>{
-        int y=pause.Checked?434:270;
-        liveChoice.Top=y;compareChoice.Top=y+37;notesChoice.Top=y+74;
+      var pauseLabel=Caption(recording,Ui.T("Pause before finishing a phrase (seconds)","مکث برای پایان عبارت (ثانیه)"),222,344);
+      var pauseTime=Place(recording,new NumericUpDown{Minimum=1,Maximum=8,Value=pauseSeconds,AccessibleName="Pause seconds"},218,372,88);
+      var waitLabel=Caption(recording,Ui.T("Wait for more speech (seconds)","زمان انتظار برای ادامهٔ گفتار (ثانیه)"),257,344);
+      var waitTime=Place(recording,new NumericUpDown{Minimum=5,Maximum=60,Value=followUpSeconds,AccessibleName="Follow-up seconds"},253,372,88);
+      var explanation=Place(recording,new Label{Text=Ui.T("Auto keeps the microphone on between phrases. Stop ends the session.","در حالت خودکار میکروفون بین عبارت‌ها روشن می‌ماند. برای پایان، توقف را بزنید."),ForeColor=Ui.Muted},289,20,440,44);
+      var liveChoice=Option(recording,Ui.T("Live draft while recording offline","پیش‌نویس زنده هنگام ضبط آفلاین"),showLive,343);
+      var compareChoice=Option(recording,Ui.T("Compare TinyASR and Whisper before insertion","مقایسهٔ متن‌ها پیش از درج"),compareResults,377);
+      var notesChoice=Option(recording,Ui.T("Notes only · disable insertion and Copy","فقط یادداشت • بدون درج و کپی"),onlyNotes,411);
+      Action arrangeRecording=()=>{
+        recording.SuspendLayout();
+        bool timed=pause.Checked;
+        int offset=recording.AutoScrollPosition.Y;
+        Func<int,int> top=y=>offset+(int)Math.Round(y*liveChoice.Width/440.0);
+        pauseLabel.Visible=waitLabel.Visible=pauseTime.Visible=waitTime.Visible=explanation.Visible=timed;
+        modeTitle.Top=top(timed?96:112);toggleMode.Top=top(timed?117:143);
+        holdMode.Top=top(timed?149:180);pause.Top=top(timed?181:217);
+        liveChoice.Top=top(timed?343:270);compareChoice.Top=top(timed?377:307);notesChoice.Top=top(timed?411:344);
+        recording.ResumeLayout(true);recording.Invalidate();
       };
-      pause.CheckedChanged+=(s,e)=>positionDraft();positionDraft();
+      pause.CheckedChanged+=(s,e)=>arrangeRecording();arrangeRecording();
       refreshMic();
 
-      var wordsLabel=Caption(wordsPage,"Custom dictionary",14);
+      var wordsLabel=Caption(wordsPage,"Custom dictionary",12);
       var words=Place(wordsPage,new TextBox{Text=vocabulary,MaxLength=500,AccessibleName="Custom dictionary"},39);
       var glossaryLabel=Caption(wordsPage,"My glossary",77);
       var glossaryBox=Place(wordsPage,new TextBox{Multiline=true,AcceptsReturn=true,ScrollBars=ScrollBars.Vertical,MaxLength=4000,Text=customGlossary,AccessibleName="Custom glossary, one Persian equals Latin pair per line"},101,20,440,80);
       var find=Place(wordsPage,new TextBox{AccessibleName=Ui.T("Search glossary","جستجو در واژه‌نامه")},368,20,196);
-      var next=Place(wordsPage,new Button{Text=Ui.T("Find next","جستجو")},365,224,112,34);
-      var add=Place(wordsPage,new Button{Text=Ui.T("Add pair…","افزودن…")},365,344,116,34);
+      var next=Place(wordsPage,new DialogButton{Text=Ui.T("Find next","جستجو")},365,224,112,34);
+      var add=Place(wordsPage,new DialogButton{Text=Ui.T("Add pair…","افزودن…")},365,344,116,34);
       next.Click+=(s,e)=>{
         if(find.TextLength==0){find.Focus();return;}
         string text=glossaryBox.Text;int index=text.IndexOf(find.Text,Math.Min(text.Length,glossaryBox.SelectionStart+glossaryBox.SelectionLength),StringComparison.OrdinalIgnoreCase);
@@ -127,7 +132,7 @@ namespace Ava {
       var tidyText=Option(wordsPage,Ui.T("Tidy Persian letters, spacing and punctuation","اصلاح حروف، فاصله‌ها و نشانه‌گذاری فارسی"),tidy,215,"Tidy Persian text");
       var medical=Option(wordsPage,Ui.T("Medical terms in English","اصطلاحات پزشکی به انگلیسی"),medicalEnglish,245);
       var sample=Place(wordsPage,new TextBox{AccessibleName="Sample text",MaxLength=250,Text="سلام Ava"},284,20,301);
-      var tryRules=Place(wordsPage,new Button{Text=Ui.T("Try locally","آزمایش محلی"),AccessibleName="Preview cleanup locally"},281,330,130,32);
+      var tryRules=Place(wordsPage,new DialogButton{Text=Ui.T("Try locally","آزمایش محلی"),AccessibleName="Preview cleanup locally"},281,330,130,32);
       var sampleResult=Place(wordsPage,new TextBox{ReadOnly=true,BorderStyle=BorderStyle.None,BackColor=Ui.Canvas,AccessibleName="Cleanup result"},324);
       string glossaryError=null;
       Action validate=()=>{
@@ -167,7 +172,7 @@ namespace Ava {
       var insBox=Binding(shortcuts,Ui.T("Insert shortcut","درج متن"),68);
       var engBox=Binding(shortcuts,Ui.T("Hold for English","نگه داشتن برای انگلیسی"),114);
       Place(shortcuts,new Label{Text=Ui.T("Select a box and press Ctrl or Alt with a key, a function key, or a side mouse button. Use a different binding for each action.","کادر را انتخاب کنید و کلیدی را با Ctrl یا Alt، یک کلید تابع یا دکمهٔ کناری ماوس را بزنید. برای هر کار میان‌بر متفاوتی انتخاب کنید."),ForeColor=Ui.Muted},164,20,440,68);
-      var defaults=Place(shortcuts,new Button{Text=Ui.T("Restore shortcut defaults","بازنشانی میان‌برها")},239,20,225,34);
+      var defaults=Place(shortcuts,new DialogButton{Text=Ui.T("Restore shortcut defaults","بازنشانی میان‌برها")},239,20,225,34);
       defaults.Click+=(s,e)=>{
         recBox.Tag=Shortcuts.RecordDefault;insBox.Tag=Shortcuts.InsertDefault;engBox.Tag=Shortcuts.EnglishDefault;
         foreach(var box in new[]{recBox,insBox,engBox})box.Text=Shortcuts.Format((Shortcut)box.Tag);
@@ -184,7 +189,7 @@ namespace Ava {
       Place(display,new Label{Text=Ui.T("Changing the interface language leaves your dictation language unchanged. Windows high contrast takes priority.","زبان برنامه و زبان گفتار مستقل‌اند. تنظیمات کنتراست بالای ویندوز اولویت دارد."),ForeColor=Ui.Muted},300,20,440,84);
       BuildDiagnostics(diagnostics,()=>draft.IsOffline?OfflineModels.Selected(models.SelectedItem):draft.OfflineModel,warm);
       Place(speech,new Label{Text=Ui.T("Hold ","برای گفتار انگلیسی ")+Ui.Ltr(englishShortcut)+Ui.T(" during a recording for English."," را هنگام ضبط نگه دارید."),ForeColor=Ui.Muted},353,20,440,28);
-      var checkFiles=Place(speech,new Button{Text=Ui.T("Check local files","بررسی فایل‌ها")},384,20,185,34);
+      var checkFiles=Place(speech,new DialogButton{Text=Ui.T("Check local files","بررسی فایل‌ها")},384,20,185,34);
       var memory=Place(speech,new Label{ForeColor=Ui.Muted},391,215,246,35);
       recBox.Tag=Shortcuts.Parse(recordShortcut,Shortcuts.RecordDefault);insBox.Tag=Shortcuts.Parse(insertShortcut,Shortcuts.InsertDefault);engBox.Tag=Shortcuts.Parse(englishShortcut,Shortcuts.EnglishDefault);
       recBox.Text=Shortcuts.Format((Shortcut)recBox.Tag);insBox.Text=Shortcuts.Format((Shortcut)insBox.Tag);engBox.Text=Shortcuts.Format((Shortcut)engBox.Tag);
@@ -211,8 +216,8 @@ namespace Ava {
       recBox.KeyDown+=keys;insBox.KeyDown+=keys;engBox.KeyDown+=keys;
       recBox.MouseDown+=mice;insBox.MouseDown+=mice;engBox.MouseDown+=mice;
       recBox.Leave+=leave;insBox.Leave+=leave;engBox.Leave+=leave;
-      var cancel=Place(this,new Button{Text=Ui.T("Cancel","لغو"),DialogResult=DialogResult.Cancel},524,460,104,38);
-      var save=Place(this,new Button{Text=Ui.T("Save","ذخیره"),BackColor=Ui.Accent,ForeColor=Color.White,FlatStyle=FlatStyle.Flat},524,576,112,38);
+      var cancel=Place(this,new DialogButton{Text=Ui.T("Cancel","لغو"),DialogResult=DialogResult.Cancel},547,481,104,38);
+      var save=Place(this,new DialogButton{Text=Ui.T("Save","ذخیره"),BackColor=Ui.Accent,ForeColor=Color.White,FlatStyle=FlatStyle.Flat},547,597,114,38);
       save.Anchor=cancel.Anchor=AnchorStyles.Right|AnchorStyles.Bottom;
       Action showHelp=()=>{
         help.Text=draft.IsOffline?"Audio stays on this PC. Choose Small for speed or Large Turbo for higher accuracy.":"Audio and hints go to "+draft.ProviderName+". Provider data policies, limits and charges may apply.";
@@ -236,7 +241,7 @@ namespace Ava {
           string selected=OfflineModels.Selected(models.SelectedItem);
           long bytes=new System.IO.FileInfo(OfflineTranscriber.ModelPath(selected)).Length;
           if(selected=="offline-combined")bytes+=new System.IO.FileInfo(OfflineTranscriber.ModelPath("offline-lombalo")).Length;
-          readiness.Text=Ui.T("Installed locally   ·   ","نصب شده   •   ")+Ui.Ltr((bytes/1048576)+" MiB");
+          readiness.ForeColor=Ui.Success;readiness.Text=Ui.T("Installed locally   ·   ","نصب شده   •   ")+Ui.Ltr((bytes/1048576)+" MiB");
         }
         memory.Text=Memory();
       };
@@ -266,7 +271,11 @@ namespace Ava {
           foreach(Control control in page.Controls)control.Left=480-control.Right;
         foreach(var binding in new[]{recBox,insBox,engBox,keyBox})binding.RightToLeft=RightToLeft.No;
       }
-      Ui.Skin(this);ResumeLayout(true);
+      Ui.Skin(this);
+      sampleResult.BackColor=Ui.Paper;sampleResult.ForeColor=Ui.Link;
+      DivideAbove(recording,liveChoice);DivideAbove(privacy,recover);DivideAbove(privacy,erase);
+      DivideAbove(display,motion);DivideAbove(display,mini);
+      ResumeLayout(true);
       AcceptButton=save;CancelButton=cancel;Shown+=(s,e)=>{FitScreen();pages.SelectedIndex=InitialSection;if(InitialSection==0)microphone.Focus();else if(InitialSection==1)providers.Focus();else navigation.Focus();};
     }
   }

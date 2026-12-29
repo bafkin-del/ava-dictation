@@ -111,7 +111,7 @@ namespace Ava {
       suggestionTimer.Tick+=async(s,e)=>await SearchSuggestions();
       AutoScaleMode=AutoScaleMode.None;
       Font=Ui.Face(9.5f);Text=Ui.T("Ava • Your note","آوا • یادداشت شما");
-      FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;StartPosition=FormStartPosition.Manual;BackColor=Ui.Paper;ForeColor=Ui.Ink;
+      FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;BackColor=Ui.Paper;ForeColor=Ui.Ink;
       SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
       heading=Line(Ui.T("Your note","یادداشت شما"),14,true);
       count=Line("",9,false);recovery=Line("",9,false);
@@ -145,17 +145,10 @@ namespace Ava {
           if(!IsDisposed)hint.Text=success?Ui.T("Inserted without sending Enter.","متن بدون ارسال پیام درج شد."):ChooseHint;
         }finally{if(!IsDisposed)insert.Enabled=!String.IsNullOrWhiteSpace(Editor.Text);}
       };
-      copy.Click+=(s,e)=>{
-        if(notesOnly)return;
-        try{
-          if(!String.IsNullOrWhiteSpace(Editor.Text)){
-            Clipboard.SetText(Editor.Text,TextDataFormat.UnicodeText);
-            if(Copied!=null)Copied();hint.Text=Ui.T("Copied to the clipboard.","در حافظهٔ موقت کپی شد.");
-          }
-        }catch(ExternalException){hint.Text=Ui.T("Clipboard busy. Try again.","کپی ممکن نشد. دوباره تلاش کنید.");}
-      };
+      copy.Click+=(s,e)=>CopyNote();
       Editor.TextChanged+=(s,e)=>{
         if(settingTranscript||(applyingMarks&&!changingCorrection))return;
+        if(RibbonMode)ExpandRibbon();
         spokenSuggestions=new List<Suggestion>();CancelEnglishPass();
         draft.Edit(Editor.Text,!changingCorrection&&!applyingMarks);
         undoFix.Enabled=corrections.Count>0;
@@ -176,6 +169,7 @@ namespace Ava {
     internal void SetTranscript(string text){
       text=text??"";
       if(Editor.Text==text||Editor.Text==text.Replace("\r\n","\n"))return;
+      if(RibbonMode)ExpandRibbon();
       CancelEnglishPass();spokenSuggestions=new List<Suggestion>();spellingRevision++;
       settingTranscript=true;
       try{draft.Replace("",new ConfidenceText(text));ClearMarks();Editor.RightToLeft=TextDirection(text);Editor.Text=text;Editor.ClearUndo();RefreshText();RefreshSuggestions();}
@@ -184,7 +178,7 @@ namespace Ava {
     internal void SetRawTranscript(string text){rawTranscript=text??"";RawEditor.RightToLeft=TextDirection(rawTranscript);RawEditor.Text=rawTranscript;rawToggle.Enabled=rawTranscript.Length>0;if(rawTranscript.Length==0&&compare)ToggleRawView();}
     internal void ToggleRawView(){
       if(rawTranscript.Length==0&&!compare)return;
-      compare=!compare;rawPanel.Visible=compare;
+      ExpandRibbon();compare=!compare;rawPanel.Visible=compare;
       rawToggle.Text=compare?Ui.T("Hide original","بستن متن اصلی"):Ui.T("Compare original","نمایش متن اصلی");
       ArrangeReview();if(currentSuggestions!=null)ShowSuggestions(currentSuggestions);
     }
@@ -201,7 +195,7 @@ namespace Ava {
       message.ForeColor=error?Ui.Error:Ui.Muted;
       suggestionTips.SetToolTip(message,message.Text);
       problem=error;message.Cursor=error?Cursors.Hand:Cursors.Default;
-      if(error){message.AccessibleDescription=Ui.T("Open settings with Alt+S","تنظیمات با Alt+S");hint.Text=message.AccessibleDescription;}
+      if(error){ExpandRibbon();message.AccessibleDescription=Ui.T("Open settings with Alt+S","تنظیمات با Alt+S");hint.Text=message.AccessibleDescription;}
       else if(hint.Text==message.AccessibleDescription)hint.Text=canInsert?HintDefault:ChooseHint;
     }
     private void RefreshText(){
@@ -261,7 +255,7 @@ namespace Ava {
         moreFix.AccessibleName=Ui.T("More spelling corrections","اصلاح‌های بیشتر");
         moreFix.Size=new Size(overflow,Px(32));moreFix.Margin=Padding.Empty;
         moreFix.Click+=(s,e)=>SuggestionOptions(available,revision,moreFix);chips.Controls.Add(moreFix);
-        HasSuggestions=true;SuggestionChipCount=available.Count;chips.Enabled=true;chips.Visible=true;
+        HasSuggestions=true;SuggestionChipCount=available.Count;chips.Enabled=true;chips.Visible=!RibbonMode;
       }finally{chips.ResumeLayout();}
     }
     private void Keep(Suggestion item,int revision){
@@ -323,13 +317,14 @@ namespace Ava {
       finally{changingCorrection=false;}
     }
     protected override void Dispose(bool disposing){
-      if(disposing){CancelEnglishPass();audioPlayer.Dispose();if(noteMenu!=null)noteMenu.Dispose();suggestionTimer.Stop();suggestionTimer.Dispose();suggestionTips.Dispose();if(suggestionMenu!=null){suggestionMenu.Dispose();suggestionMenu=null;}}
+      if(disposing){copiedTimer.Dispose();CancelEnglishPass();audioPlayer.Dispose();if(noteMenu!=null)noteMenu.Dispose();suggestionTimer.Stop();suggestionTimer.Dispose();suggestionTips.Dispose();if(suggestionMenu!=null){suggestionMenu.Dispose();suggestionMenu=null;}}
       base.Dispose(disposing);
     }
-    protected override void OnShown(EventArgs e){base.OnShown(e);ArrangeReview();new SmoothEdges(this,()=>Px(12));}
-    protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);Ui.Shape(this,Px(12));}
-    protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);e.Graphics.Clear(Ui.Paper);}
+    protected override void OnShown(EventArgs e){base.OnShown(e);if(!RibbonMode)ArrangeReview();frame=new SmoothEdges(this,()=>Corner,()=>RibbonMode);}
+    protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);Ui.Shape(this,Corner);}
+    protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);if(RibbonMode)RibbonInk.Surface(e.Graphics,ClientSize,Corner,true);else Ui.Surface(e.Graphics,ClientSize,Corner);}
     protected override bool ProcessCmdKey(ref Message message,Keys key){
+      if(RibbonMode&&key!=Keys.Escape)ExpandRibbon();
       if(notesOnly&&(key==(Keys.Control|Keys.C)||key==(Keys.Control|Keys.X)||key==(Keys.Control|Keys.Insert)||key==(Keys.Shift|Keys.Delete)))return true;
       if(key==(Keys.Control|Keys.S)){if(ExportRequested!=null)ExportRequested();return true;}
       if(key==(Keys.Control|Keys.F8))return AcceptDifference();

@@ -9,8 +9,9 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Ava Dictation Setup")]
 [assembly: System.Reflection.AssemblyProduct("Ava Dictation")]
-[assembly: System.Reflection.AssemblyVersion("0.9.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.9.0-beta.1")]
+[assembly: System.Reflection.AssemblyVersion("0.9.0.2")]
+[assembly: System.Reflection.AssemblyFileVersion("0.9.0.2")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.9.0-beta.2")]
 
 namespace AvaSetup {
     internal sealed class Setup : Form {
@@ -50,42 +51,60 @@ namespace AvaSetup {
             executable = Path.Combine(target, "Ava.exe");
             Text = "Ava Dictation Setup";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            SuspendLayout();
             Font = new Font("Segoe UI", 10);
-            ForeColor = Color.FromArgb(22, 39, 53);
-            BackColor = Color.White;
+            ForeColor = Style.Ink;
+            BackColor = Style.Background;
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
-            ClientSize = new Size(554, 514);
+            ClientSize = new Size(560, 556);
             bool repair = Directory.Exists(target);
-            Add(new Label { Text = repair ? "Update or repair Ava" : "Install Ava Dictation",
-                Font = new Font("Segoe UI", 18, FontStyle.Bold) }, 25, 16, 503, 43);
-            Add(new Label { Text = cache == null
-                ? "Setup downloads the CPU engine from GitHub and your selected models from Hugging Face. Dictation runs on this PC."
-                : "Offline setup will verify the engine and selected models in your cache. No files will be downloaded." }, 27, 68, 500, 51);
-            string[] labels = { "Large Turbo   ·   574 MB   ·   Higher quality",
-                "Small   ·   190 MB   ·   Quicker on CPU",
-                "Givia Persian   ·   1.62 GB   ·   Experimental add-on" };
+            Add(new Banner(repair ? "Update or repair Ava" : "Install Ava"), 0, 0, 560, 108);
+            Add(new Label { Text = "Speech models", Font = new Font("Segoe UI Semibold", 12),
+                TextAlign = ContentAlignment.MiddleLeft }, 25, 122, 240, 32);
+            Add(new Label { Text = "Choose Large Turbo, Small or both", ForeColor = Style.Subtle,
+                TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 9.5f) }, 264, 122, 270, 32);
+            string[] details = { "Higher quality", "Quicker on CPU", "Experimental add-on" };
             bool already = Payload.Models.Take(2).Any(p => File.Exists(installer.Installed(p)));
             for (int i = 0; i < choices.Length; i++) {
-                bool present = File.Exists(installer.Installed(Payload.Models[i]));
-                choices[i] = Add(new CheckBox { Text = labels[i] + (present ? "   (keep)" : ""),
-                    Checked = present || (!already && i == 0), Enabled = !present }, 29, 122 + i * 32, 500, 30);
+                var model = Payload.Models[i];
+                bool present = File.Exists(installer.Installed(model));
+                choices[i] = Add(new ModelChoice(model, details[i], present) {
+                    Checked = present || (!already && i == 0), Enabled = !present
+                }, 26, 162 + i * 48, 508, 42);
             }
-            desktop = Add(new CheckBox { Text = "Also create a desktop shortcut" }, 29, 232, 500, 30);
-            Add(new Label { Text = "Start menu shortcut for your account. Install folder\n" + target,
-                AutoEllipsis = true, ForeColor = Color.DimGray }, 27, 274, 500, 65);
-            bar = Add(new ProgressBar(), 30, 343, 494, 10);
-            status = Add(new Label { Text = repair ? "Quit Ava before continuing. Setup keeps existing models." :
-                "Choose Large Turbo or Small, or both. The CPU engine adds 9 MB." }, 27, 364, 500, 65);
-            action = Add(new Button { Text = repair ? "Update or repair" : "Install Ava", BackColor = Color.FromArgb(9, 100, 92),
-                ForeColor = Color.White, FlatStyle = FlatStyle.Flat }, 351, 448, 173, 42);
-            cancel = Add(new Button { Text = "Cancel", UseVisualStyleBackColor = true }, 237, 448, 105, 42);
+            desktop = Add(new CheckBox { Text = "  Also create a desktop shortcut" }, 28, 311, 504, 29);
+            Add(new Label { Text = "Ava will appear in your Start menu.", ForeColor = Style.Subtle },
+                25, 348, 510, 22);
+            Add(new Label { Text = target, AutoEllipsis = true, UseMnemonic = false,
+                ForeColor = Style.Subtle, Font = new Font("Segoe UI", 9.5f) }, 25, 370, 510, 22);
+            Add(new Label { Text = cache == null
+                ? "Setup downloads the 9 MB engine from GitHub and speech models from\nHugging Face. Dictation runs on this PC."
+                : "Setup checks the CPU engine and selected models in your offline folder. No files will be downloaded.",
+                Font = new Font("Segoe UI", 9.5f), ForeColor = Style.Subtle }, 25, 398, 510, 45);
+            bar = Add(new ProgressBar { Visible = false }, 28, 441, 504, 8);
+            status = Add(new Label { Text = repair ? "Quit Ava before continuing. Setup keeps existing models." : "",
+                AutoEllipsis = true, UseMnemonic = false }, 25, 452, 510, 42);
+            var total = Add(new Label { TextAlign = ContentAlignment.MiddleLeft,
+                Font = new Font("Segoe UI Semibold", 10), ForeColor = Style.Subtle }, 25, 496, 210, 40);
+            Action updateTotal = () => {
+                long bytes = Payload.Runtime.Size + Payload.Models.Where((p, i) => choices[i].Checked).Sum(p => p.Size);
+                total.Text = Style.FormatSize(bytes) + (cache == null && !repair ? " download" : " to verify");
+            };
+            foreach (var choice in choices) choice.CheckedChanged += (s, e) => updateTotal();
+            updateTotal();
+            action = Add(new SetupButton(true) { Text = repair ? "Update or repair" : "Install Ava" }, 363, 496, 171, 40);
+            cancel = Add(new SetupButton(false) { Text = "Cancel" }, 243, 496, 110, 40);
+            ResumeLayout(false);
             AcceptButton = action;
             CancelButton = cancel;
-            action.Click += async (s, e) => await Run();
+            action.Click += async (s, e) => {
+                await Run();
+                if (complete && !IsDisposed) total.Visible = false;
+            };
             cancel.Click += (s, e) => Close();
             FormClosing += (s, e) => {
                 if (running == null) return;
@@ -140,6 +159,7 @@ namespace AvaSetup {
             }
             var models = Payload.Models.Where((p, i) => choices[i].Checked).ToArray();
             running = new CancellationTokenSource();
+            bar.Visible = true;
             action.Enabled = desktop.Enabled = false;
             foreach (var choice in choices) choice.Enabled = false;
             try {

@@ -19,7 +19,9 @@ Speech chooses provider, language and model. Ava remembers the local model and a
 
 ## Preview and corrections
 
-Open the preview from the toolbar, tray or mini menu. F8 and Shift+F8 move between underlined occurrences. Enable **Review uncertain words before automatic insertion** under Notes to hold results with remaining confidence marks. Recognition services can omit marks. Review important text manually. **Export** or Ctrl+S writes the edited text as a UTF-8 file. This file is plain text.
+Select **Open note** or **Review note** on the floating bar. You can also open a note from the tray or mini menu. Short notes that fit can appear in a strip beside the bar. Select the text to edit the note or use its Copy button. The primary button shows the destination when direct insertion is available. If you have switched fields, check the text and select a destination again. Long notes, flagged words and Notes only mode open the full editor.
+
+See [the floating bar and review controls](BLUE-RIBBON.md) for examples. F8 and Shift+F8 move between underlined occurrences. Enable **Review uncertain words before automatic insertion** under Notes to hold results with remaining confidence marks. Recognition services can omit marks. Review important text manually. **Export** or Ctrl+S writes the edited text as a UTF-8 file. This file is plain text.
 
 Retry requests confirmation when it would replace edited text. A retry of an Auto recording stays in notes for review. If the last phrase originally failed, retry appends it to the earlier phrases. A repeated retry replaces just that last result. An Auto session that loses its destination keeps the remaining phrases in notes to preserve order.
 

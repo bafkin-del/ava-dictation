@@ -73,6 +73,7 @@ namespace Ava {
     private bool notesOnly;
     internal void NotesOnly(bool value){
       notesOnly=value;
+      if(value)ExpandRibbon();
       insert.Enabled=copy.Enabled=!value&&!String.IsNullOrWhiteSpace(Editor.Text);
       insert.Text=value?Ui.T("Notes only","فقط یادداشت"):insert.Text;
       if(value)hint.Text=Ui.T("Export with Ctrl+S · Insertion off","ذخیره با Ctrl+S • درج غیرفعال");

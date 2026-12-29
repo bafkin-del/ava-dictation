@@ -11,13 +11,25 @@ namespace Ava {
     readonly Label caption;
     internal LiveStrip(bool english){
       FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
-      StartPosition=FormStartPosition.Manual;BackColor=Ui.Canvas;
-      ClientSize=new Size(398,108);
-      Controls.Add(new Label{Text=Ui.T("Live draft   ·   May change","پیش‌نویس زنده   •   موقت"),ForeColor=Ui.Link,
-        Bounds=new Rectangle(16,9,364,23),Font=Ui.Face(10,true),TextAlign=Ui.Persian?ContentAlignment.MiddleRight:ContentAlignment.MiddleLeft});
-      caption=new Label{Bounds=new Rectangle(16,33,364,67),Font=Ui.Face(12),ForeColor=Ui.Ink,UseMnemonic=false,
+      StartPosition=FormStartPosition.Manual;BackColor=Ui.Contrast?Ui.Paper:Color.FromArgb(16,44,83);DoubleBuffered=true;
+      AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
+      ClientSize=new Size(410,115);
+      Controls.Add(new Label{Text=Ui.T("Live draft   ·   May change","پیش‌نویس زنده   •   موقت"),ForeColor=RibbonInk.Cyan,
+        Bounds=new Rectangle(Ui.Persian?18:48,10,344,23),Font=Ui.Face(9.5f,true),
+        RightToLeft=Ui.Persian?RightToLeft.Yes:RightToLeft.No,TextAlign=ContentAlignment.MiddleLeft});
+      caption=new Label{Bounds=new Rectangle(18,37,374,69),Font=Ui.Face(12),ForeColor=RibbonInk.Ink,UseMnemonic=false,
         RightToLeft=english?RightToLeft.No:RightToLeft.Yes,AutoEllipsis=true};
-      Controls.Add(caption);Ui.Shape(this,12);
+      Controls.Add(caption);Ui.Shape(this,21);
+    }
+    protected override void OnSizeChanged(EventArgs e){
+      base.OnSizeChanged(e);
+      if(Width>8&&Height>8)Ui.Shape(this,21*Width/410f);
+    }
+    protected override void OnPaint(PaintEventArgs e){
+      base.OnPaint(e);
+      float scale=Width/410f;
+      Ui.RoundedFill(e.Graphics,new RectangleF(2.5f,2.5f,Width-5,Height-5),19*scale,BackColor,BackColor,Ui.Contrast?Ui.Line:Color.FromArgb(88,144,211));
+      Ui.SectionIcon(e.Graphics,1,new RectangleF((Ui.Persian?370:18)*scale,10*scale,22*scale,22*scale),RibbonInk.Cyan);
     }
     protected override bool ShowWithoutActivation {get{return true;}}
     protected override CreateParams CreateParams {get{var cp=base.CreateParams;cp.ExStyle|=0x08000080;return cp;}}

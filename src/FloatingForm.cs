@@ -8,9 +8,9 @@ using System.Windows.Forms;
 
 namespace Ava {
   internal sealed partial class FloatingForm : Form {
-    private readonly PillButton record,expand,more;
+    private readonly RibbonButton record,expand,more,primary;
     private readonly Label status,hint;
-    private readonly SignalView signal;
+    private readonly RibbonMeter signal;
     private readonly ContextMenuStrip menu;
     private readonly ToolStripMenuItem settingsItem,saveItem,languageItem,persianItem,englishItem;
     private readonly System.Windows.Forms.Timer timer;
@@ -22,7 +22,7 @@ namespace Ava {
     private bool busy {get{return flow.Processing;}}
     private bool inserting {get{return flow.Inserting;}set{flow.Inserting=value;}}
     private readonly NoteDraft note=new NoteDraft();
-    private readonly PillButton languageSwitch;
+    private readonly RibbonButton languageSwitch,englishSwitch;
     private WindowPlacement toolbarPosition,miniPosition;
     private bool recoveryFailed,settingsLocked,reduceMotion;
     private DateTime confirmationUntil;
@@ -67,7 +67,7 @@ namespace Ava {
     internal DictationState State {get{return flow.State;}}
     internal PreviewForm Preview {get{return preview;}}
     internal ContextMenuStrip OptionsMenu {get{return menu;}}
-    internal string LastText {get{return lastText;}set{lastText=value??"";if(store!=null&&!disableRecovery){noteDirty=true;saveNoteAt=DateTime.UtcNow.AddMilliseconds(500);}if(preview!=null){preview.SetTranscript(lastText);UpdateRecovery();}if(collapsed!=null&&collapsed.Editor.Text!=lastText)DiscardPreview();}}
+    internal string LastText {get{return lastText;}set{lastText=value??"";if(store!=null&&!disableRecovery){noteDirty=true;saveNoteAt=DateTime.UtcNow.AddMilliseconds(500);}if(preview!=null){preview.SetTranscript(lastText);UpdateRecovery();}if(collapsed!=null&&collapsed.Editor.Text!=lastText)DiscardPreview();RefreshPrimary();}}
     internal bool IsRecording {get{return recording||auto.Active;}}
     internal bool IsBusy {get{return busy;}}
     internal bool HotkeysReady {get;private set;}
@@ -80,22 +80,25 @@ namespace Ava {
       Native.MouseAction=id=>BeginInvoke(new Action(async()=>{if(dialogOpen)return;if(id==1)await RecordShortcut();else await InsertCurrent();}));
       AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;Font=new Font("Segoe UI",9);
       Text=qa?"Ava - QA simulation":"Ava - Persian and English dictation";
-      ClientSize=new Size(360,64);FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=true;StartPosition=FormStartPosition.Manual;
+      ClientSize=new Size(BarWidth,BarHeight);FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=true;StartPosition=FormStartPosition.Manual;
       BackColor=Ui.Paper;ForeColor=Ui.Ink;SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
-      Rectangle area=Screen.PrimaryScreen.WorkingArea;Location=WindowPlacement.Restore(toolbarPosition,Size,new Point(Math.Max(area.Left,area.Right-Width-24),area.Top+24));
-      record=Ui.Action(Char.ConvertFromUtf32(0xe720),10,10,44,44,true);record.Circle=true;record.Font=new Font("Segoe MDL2 Assets",16);
-      status=new Label {Location=new Point(65,10),Size=new Size(168,23),Font=Ui.Face(10.5f,true),AutoEllipsis=true};
-      hint=new Label {Location=new Point(65,34),Size=new Size(168,20),ForeColor=Ui.Muted,Font=new Font("Segoe UI",8.5f),AutoEllipsis=true};
-      signal=new SignalView {Location=new Point(202,19),Size=new Size(54,26),Visible=false};
-      expand=Ui.Action(Char.ConvertFromUtf32(0xe70d),274,14,34,36);expand.Font=new Font("Segoe MDL2 Assets",11);expand.AccessibleName="Expand transcript preview";
-      more=Ui.Action(Char.ConvertFromUtf32(0xe712),310,14,36,36);more.Font=new Font("Segoe MDL2 Assets",14);more.AccessibleName="More options";
-      languageSwitch=Ui.Action("FA",230,15,40,34);
-      languageSwitch.Selected=true;languageSwitch.Font=new Font("Segoe UI",9,FontStyle.Bold);
-      languageSwitch.Click+=(s,e)=>{if(State==DictationState.Waiting)EndAuto(true);else SetEnglishMode(!englishMode);};
-      Controls.AddRange(new Control[]{record,status,hint,signal,languageSwitch,expand,more});
-      signal.BringToFront();
-      record.Click+=async(s,e)=>await Toggle();expand.Click+=(s,e)=>TogglePreview();more.Click+=(s,e)=>OpenMenu();
-      tooltip.SetToolTip(expand,"Transcript preview (Alt+P)");tooltip.SetToolTip(more,"Settings and more (Alt+M)");
+      Rectangle area=Screen.PrimaryScreen.WorkingArea;Location=WindowPlacement.Restore(toolbarPosition,Size,new Point(area.Left+(area.Width-Width)/2,Math.Max(area.Top,area.Bottom-Height-40)));
+      record=new RibbonButton(RibbonPart.Record,"",10);
+      status=new Label {Font=Ui.Face(10,true),UseCompatibleTextRendering=true,AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false};
+      hint=new Label {Font=Ui.Face(9),UseCompatibleTextRendering=true,AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false};
+      signal=new RibbonMeter();
+      expand=new RibbonButton(RibbonPart.Brand,"Ava",13);
+      more=new RibbonButton(RibbonPart.Menu,"",10);
+      languageSwitch=new RibbonButton(RibbonPart.Language,"FA",9.75f);
+      englishSwitch=new RibbonButton(RibbonPart.Language,"EN",9.75f);
+      primary=new RibbonButton(RibbonPart.Action,"",10);
+      languageSwitch.Click+=(s,e)=>SetEnglishMode(false);
+      englishSwitch.Click+=(s,e)=>SetEnglishMode(true);
+      primary.Click+=async(s,e)=>await RunPrimary();
+      Controls.AddRange(new Control[]{record,expand,status,hint,signal,languageSwitch,englishSwitch,primary,more});
+      record.Click+=async(s,e)=>await Toggle();
+      expand.Click+=(s,e)=>TogglePreview(!IsRecording&&State==DictationState.Ready);
+      more.Click+=(s,e)=>OpenMenu();
       menu=new ContextMenuStrip {Font=new Font("Segoe UI",10)};
       settingsItem=new ToolStripMenuItem("&Settings",null,(s,e)=>OpenSettings());
       languageItem=new ToolStripMenuItem("Language: Persian (FA)");
@@ -122,8 +125,8 @@ namespace Ava {
       Point drag=Point.Empty,origin=Point.Empty;bool moving=false;
       MouseEventHandler down=(s,e)=>{if(e.Button==MouseButtons.Left){drag=Cursor.Position;origin=Location;moving=true;((Control)s).Capture=true;}};
       MouseEventHandler move=(s,e)=>{if(moving&&e.Button==MouseButtons.Left)Location=new Point(origin.X+Cursor.Position.X-drag.X,origin.Y+Cursor.Position.Y-drag.Y);};
-      MouseEventHandler up=(s,e)=>{moving=false;((Control)s).Capture=false;ConstrainToScreen();toolbarPosition=WindowPlacement.Remember(this);SavePreferences();};
-      foreach(Control control in new Control[]{status,hint,this}){control.MouseDown+=down;control.MouseMove+=move;control.MouseUp+=up;}
+      MouseEventHandler up=(s,e)=>{moving=false;((Control)s).Capture=false;FitToolbar();ConstrainToScreen();toolbarPosition=WindowPlacement.Remember(this);SavePreferences();};
+      foreach(Control control in new Control[]{status,hint,signal,this}){control.MouseDown+=down;control.MouseMove+=move;control.MouseUp+=up;}
       timer=new System.Windows.Forms.Timer {Interval=150};timer.Tick+=async(s,e)=>{
         if(keepOfflineWarm&&(recording||auto.Active))WarmOffline.Touch();
         if(State==DictationState.Inserted&&!busy&&!IsRecording&&DateTime.UtcNow>=confirmationUntil)
@@ -158,22 +161,25 @@ namespace Ava {
       bool active=value==DictationState.Listening||value==DictationState.Waiting,processing=value==DictationState.Working||value==DictationState.Cancelling;
       if(value==DictationState.Inserted)confirmationUntil=DateTime.UtcNow.AddSeconds(2);
       string title=StateTitle(value);
-      status.Text=title;status.ForeColor=value==DictationState.Error||active?Ui.Error:value==DictationState.Inserted?Ui.Success:Ui.Ink;
+      status.Text=title;status.ForeColor=value==DictationState.Error||active?RibbonInk.Danger:value==DictationState.Inserted?RibbonInk.Cyan:RibbonInk.Ink;
       status.AccessibleName=title;
       if(announce&&IsHandleCreated)AccessibilityNotifyClients(AccessibleEvents.NameChange,Controls.IndexOf(status));
       tooltip.SetToolTip(status,Ui.Persian?VisibleMessage():message);ShowDestination();
-      bool meter=value==DictationState.Listening||processing;
-      signal.Visible=meter;signal.Processing=processing;
-      if(!meter)signal.Level=0;
-      signal.Invalidate();
-      expand.Visible=!meter;
-      languageSwitch.Text=value==DictationState.Waiting?Ui.T("End","پایان"):(busy?workingEnglish:englishMode)?"EN":"FA";
-      languageSwitch.Enabled=value==DictationState.Waiting||(!active&&!processing&&!dialogOpen);
-      languageSwitch.AccessibleName=value==DictationState.Waiting?Ui.T("End Auto","پایان خودکار"):Ui.T("Switch dictation language","تغییر زبان گفتار")+" "+languageSwitch.Text;
-      tooltip.SetToolTip(languageSwitch,languageSwitch.AccessibleName);
-      PositionToolbar(meter);
-      record.Text=Char.ConvertFromUtf32(active?0xe71a:processing?0xe711:0xe720);
-      record.Live=active;record.AccessibleName=active?Ui.T("Stop recording","توقف ضبط"):processing?Ui.T("Cancel transcription","لغو پردازش"):Ui.T("Start recording","شروع ضبط");
+      if(value==DictationState.Listening&&announce)signal.Reset();
+      languageSwitch.Selected=!(busy?workingEnglish:englishMode);
+      englishSwitch.Selected=!languageSwitch.Selected;
+      languageSwitch.Enabled=englishSwitch.Enabled=!active&&!processing;
+      languageSwitch.AccessibleName=Ui.T("Dictate in Persian","گفتار فارسی");
+      englishSwitch.AccessibleName=Ui.T("Dictate in English","گفتار انگلیسی");
+      foreach(var button in new[]{languageSwitch,englishSwitch}){
+        button.AccessibleDescription=button.Selected?Ui.T("Selected","انتخاب شده"):"";
+        tooltip.SetToolTip(button,button.AccessibleName);
+        button.Invalidate();
+      }
+      record.Live=active;record.Cancelling=processing;
+      record.AccessibleName=active?Ui.T("Stop recording","توقف ضبط"):processing?Ui.T("Cancel transcription","لغو پردازش"):Ui.T("Start recording","شروع ضبط");
+      RefreshPrimary();
+      PositionToolbar();
       tooltip.SetToolTip(record,record.AccessibleName+" ("+Shortcuts.Format(recordShortcut)+")");record.Invalidate();
       expand.Enabled=!recording&&!auto.Active&&!busy;settingsItem.Enabled=!recording&&!auto.Active&&!busy;saveItem.Enabled=audio!=null&&!recording&&!auto.Active&&!busy;
       languageItem.Enabled=!recording&&!auto.Active&&!busy&&!dialogOpen;languageItem.Text=Ui.T("Language","زبان گفتار")+" · "+(englishMode?"EN":"FA");persianItem.Checked=!englishMode;englishItem.Checked=englishMode;
@@ -184,6 +190,7 @@ namespace Ava {
       string field=destination=="Ava notes"?Ui.T("Ava note","یادداشت آوا"):destination;
       hint.Text=Ui.Ltr(field)+" · "+route;
       if(State==DictationState.Working||State==DictationState.Cancelling)hint.Text=(auto.Active?Ui.T("Mic on","میکروفون روشن"):Ui.T("Mic off","میکروفون خاموش"))+" · "+route;
+      if(State==DictationState.Ready&&lastDuration!="")hint.Text=route;
       if(State==DictationState.Error||State==DictationState.Setup)hint.Text=Ui.T("Open preview for help","پیش‌نمایش را باز کنید");
       if(recoveryFailed&&!IsRecording&&!busy)hint.Text=Ui.T("Save failed · copy note","ذخیره نشد • کپی کنید");
       hint.AccessibleName=hint.Text;tooltip.SetToolTip(hint,Ui.Persian?VisibleMessage()+Environment.NewLine+"مقصد "+Ui.Ltr(field)+"   •   "+Ui.Ltr(Shortcuts.Format(recordShortcut))+"   •   "+Ui.Ltr(Shortcuts.Format(insertShortcut)):detail+Environment.NewLine+"Destination: "+destination+Environment.NewLine+Shortcuts.Format(recordShortcut)+" to record; "+Shortcuts.Format(insertShortcut)+" to insert.");
@@ -195,7 +202,7 @@ namespace Ava {
           if(preview!=null&&(observed.Window==preview.Handle||observed.Window==Handle))return;
           if(preview!=null&&!Native.SameField(previewTarget,observed))InvalidateDestination();
           string next=autoInsert?Native.DestinationName(observed,QaMode):"Ava notes";
-          if(destination!=next){destination=next;ShowDestination();}
+          if(destination!=next){destination=next;ShowDestination();RefreshPrimary();}
         }
       }finally{checkingDestination=false;}
     }
@@ -218,12 +225,12 @@ namespace Ava {
     }
     private void EndAuto(bool showResult){
       DropDraft();auto.Stop();recording=false;recorder.Dispose();
-      if(showResult){SetState(autoResult,autoDetail);if(autoNotes){autoNotes=false;OpenPreview(target);}}
+      if(showResult){SetState(autoResult,autoDetail);if(autoNotes){autoNotes=false;OpenPreview(target,audioSession==null&&audioMatchesNote&&!RequiresFullReview());}}
     }
-    protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);e.Graphics.Clear(Ui.Paper);}
-    protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);Ui.Shape(this,Height/2f);}
+    protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);PaintRibbon(e.Graphics);}
+    protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);Ui.Shape(this,Height/2f);if(primary!=null)PositionToolbar();}
     protected override void OnLocationChanged(EventArgs e){base.OnLocationChanged(e);PositionPreview();}
-    protected override void OnShown(EventArgs e){base.OnShown(e);Ui.Shape(this,Height/2f);ConstrainToScreen();edges=new SmoothEdges(this,()=>Height/2f);Native.SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x53);
+    protected override void OnShown(EventArgs e){base.OnShown(e);FitToolbar();Ui.Shape(this,Height/2f);ConstrainToScreen();edges=new SmoothEdges(this,()=>Height/2f,()=>true);Native.SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x53);
       if(!QaMode&&!miniUi&&store!=null&&!store.HasPreferences)BeginInvoke(new Action(Welcome));
       else if(!checkingDestination){
         nextDestinationAt=DateTime.UtcNow.AddSeconds(1);BeginInvoke(new Action(async()=>{if(!closing)await RefreshDestination();}));
@@ -244,7 +251,7 @@ namespace Ava {
     protected override void WndProc(ref Message message){
       if(message.Msg==0x1a&&IsHandleCreated&&!closing&&status!=null)
         BeginInvoke(new Action(RefreshSystemTheme));
-      if(message.Msg==0x7e&&IsHandleCreated)BeginInvoke(new Action(()=>{ConstrainToScreen();if(mini!=null&&!mini.IsDisposed)mini.Fit();PositionPreview();}));
+      if(message.Msg==0x7e&&IsHandleCreated)BeginInvoke(new Action(()=>{FitToolbar();ConstrainToScreen();if(mini!=null&&!mini.IsDisposed)mini.Fit();PositionPreview();}));
       if(message.Msg==0x21){message.Result=new IntPtr(3);return;}
       if(message.Msg==0x0312){if(!dialogOpen){if(message.WParam.ToInt32()==1)BeginInvoke(new Action(async()=>await RecordShortcut()));else BeginInvoke(new Action(async()=>await InsertCurrent()));}return;}
       base.WndProc(ref message);
@@ -255,21 +262,26 @@ namespace Ava {
       if(keys==(Keys.Alt|Keys.S)){OpenSettings();return true;}
       return base.ProcessCmdKey(ref message,keys);
     }
-    private void OpenMenu(){settingsItem.Enabled=!recording&&!auto.Active&&!busy;saveItem.Enabled=audio!=null&&!recording&&!auto.Active&&!busy;menu.Show(this,new Point(more.Left,Height+4));}
+    private void OpenMenu(){settingsItem.Enabled=!recording&&!auto.Active&&!busy;saveItem.Enabled=audio!=null&&!recording&&!auto.Active&&!busy;var area=Screen.FromControl(this).WorkingArea;
+      bool above=Bottom+menu.GetPreferredSize(Size.Empty).Height+4>area.Bottom;
+      menu.Show(this,new Point(Ui.Persian?more.Left:more.Right,above?-4:Height+4),
+        Ui.Persian?(above?ToolStripDropDownDirection.AboveRight:ToolStripDropDownDirection.BelowRight):
+                   (above?ToolStripDropDownDirection.AboveLeft:ToolStripDropDownDirection.BelowLeft));}
     private void ConstrainToScreen(){var area=Screen.FromControl(this).WorkingArea;Location=new Point(Math.Max(area.Left,Math.Min(Left,area.Right-Width)),Math.Max(area.Top,Math.Min(Top,area.Bottom-Height)));}
     private void PositionPreview(){
       if(preview==null||preview.IsDisposed)return;
       var anchor=miniUi&&mini!=null&&!mini.IsDisposed?mini.Bounds:Bounds;
       var area=Screen.FromRectangle(anchor).WorkingArea;
-      preview.Location=WindowPlacement.Anchor(area,anchor,preview.Size,8);
+      preview.Location=preview.RibbonMode?RibbonAnchor(area,anchor,preview.Size):WindowPlacement.Anchor(area,anchor,preview.Size,8);
     }
-    internal void TogglePreview(){
+    internal void TogglePreview(){TogglePreview(false);}
+    private void TogglePreview(bool quick){
       if(recording||auto.Active||busy||dialogOpen||closing||inserting)return;
       if(preview!=null){CollapsePreview();return;}
       Target current=Native.Capture();previewTarget=current.Process!=(uint)Process.GetCurrentProcess().Id||QaMode?current:target;
-      OpenPreview(previewTarget);
+      OpenPreview(previewTarget,quick);
     }
-    private void OpenPreview(Target destination){
+    private void OpenPreview(Target destination,bool quick=false){
       if(preview!=null||recording||auto.Active||busy||dialogOpen||closing)return;previewTarget=destination;
       if(collapsed!=null&&!collapsed.IsDisposed){preview=collapsed;collapsed=null;}
       else{
@@ -284,7 +296,7 @@ namespace Ava {
         preview.GlossaryRequested+=AddGlossary;
         preview.OpenSettingsRequested+=OpenSettings;
         preview.Copied+=()=>{recoveryFailed=false;ShowDestination();UpdateRecovery();};
-        preview.LayoutChanged+=PositionPreview;
+        preview.LayoutChanged+=()=>{PositionPreview();RefreshPrimary();};
         var editor=preview;
         preview.TranscriptChanged+=text=>{
           if(preview!=editor)return;
@@ -293,6 +305,7 @@ namespace Ava {
         };
         preview.FormClosed+=(s,e)=>{if(collapsed==editor)collapsed=null;if(preview==editor){preview=null;Expanded(false);}};
       }
+      preview.SetRibbon(quick&&!miniUi&&!RequiresFullReview()&&!compareSpeech&&!recoveryFailed&&State==DictationState.Ready,Width);
       preview.SetRecording(audio!=null,audioEnglish,audioSession!=null);
       if(!QaMode&&destination.Window!=IntPtr.Zero&&Native.GetForegroundWindow()!=Handle&&!Native.Matches(destination))previewTarget=new Target();
       preview.SetDestination(Native.DestinationName(previewTarget,QaMode),Shortcuts.Format(insertShortcut));
@@ -300,8 +313,10 @@ namespace Ava {
       UpdateRecovery();preview.Show(this);preview.ResumeNote();PositionPreview();Expanded(true);
     }
     private void Expanded(bool value){
-      expand.Selected=value;expand.Text=Char.ConvertFromUtf32(value?0xe70e:0xe70d);
-      expand.AccessibleName=value?Ui.T("Collapse transcript preview","بستن یادداشت"):Ui.T("Expand transcript preview","نمایش یادداشت");expand.Invalidate();
+      expand.Selected=value;
+      expand.AccessibleName=value?Ui.T("Collapse transcript preview","بستن یادداشت"):Ui.T("Expand transcript preview","نمایش یادداشت");
+      tooltip.SetToolTip(expand,expand.AccessibleName+"   Alt+P");expand.Invalidate();
+      RefreshPrimary();PositionToolbar();
     }
     private void CollapsePreview(){
       if(preview==null)return;
@@ -312,6 +327,7 @@ namespace Ava {
     private void InvalidateDestination(){
       previewTarget=new Target();
       if(preview!=null)preview.SetDestination("Ava notes",Shortcuts.Format(insertShortcut));
+      RefreshPrimary();
     }
     internal async Task<bool> InsertPreview(){
       if(notesMode)return false;
@@ -395,6 +411,7 @@ namespace Ava {
       if(!CheckSetup())return;
       target=Native.Capture();destination=autoInsert?Native.DestinationName(target,QaMode):"Ava notes";
       CollapsePreview();
+      signal.Reset();lastDuration="";
       try{
         ConfigureCapture();recorder.Start(microphoneKey);recorder.HighNoise=highNoise;holdTicks=0;totalTicks=0;
         session=new AutoTranscript();autoNotes=autoPastedLast=false;captureClock.Restart();
@@ -424,6 +441,7 @@ namespace Ava {
     private async Task Finish(bool retry=false,bool autoSegment=false,bool keepMicrophone=false,bool english=false){
       bool openNotes=false,recognized=false;
       if(retry)english=audioEnglish;
+      else lastDuration=RecordingTime;
       workingEnglish=english;
       holdingShortcut=false;flow.Recognizing();cancellation=new CancellationTokenSource();SetState(DictationState.Working,"Transcribing "+(english?"English":"Persian")+". Keep your original text field focused for automatic insertion.");
       try{
@@ -473,7 +491,7 @@ namespace Ava {
         else if(!closing)SetState(State,detail);
         cancellation.Dispose();cancellation=null;
         if(exitPending)BeginInvoke(new Action(()=>Close()));
-        else if((openNotes||autoNotes)&&!auto.Active&&!closing){autoNotes=false;OpenPreview(target);}
+        else if((openNotes||autoNotes)&&!auto.Active&&!closing){autoNotes=false;OpenPreview(target,audioSession==null&&audioMatchesNote&&!RequiresFullReview());}
       }
     }
     private string KnownVocabulary(){return vocabulary+" "+(medicalEnglish?MedicalTerms.KnownWords()+" "+Abbreviations.KnownWords():"")+" "+CustomGlossary.KnownWords(customGlossary);}
@@ -547,7 +565,7 @@ namespace Ava {
       session=new AutoTranscript();audioSession=null;
       transcriber.LastConfidence=new ConfidenceText("");transcriber.LastMarks.Clear();
       if(audio!=null)Array.Clear(audio,0,audio.Length);audio=null;audioMatchesNote=false;
-      target=previewTarget=new Target();
+      target=previewTarget=new Target();signal.Reset();lastDuration="";
       SetState(DictationState.Idle,"Note and recording cleared.");
     }
     private void ExportText(){SaveFile(false);}

@@ -77,7 +77,7 @@ namespace Ava {
       if(target.Process==(uint)Process.GetCurrentProcess().Id)return allowOwn?"Text field":"Ava notes";
       try{using(var process=Process.GetProcessById((int)target.Process)){
         string name=process.ProcessName;
-        switch(name.ToLowerInvariant()){case "winword":return "Word";case "chrome":return "Chrome";case "msedge":return "Edge";case "firefox":return "Firefox";default:return name;}
+        switch(name.ToLowerInvariant()){case "notepad":return "Notepad";case "winword":return "Word";case "chrome":return "Chrome";case "msedge":return "Edge";case "firefox":return "Firefox";default:return name;}
       }}catch(ArgumentException){return "Selected field";}catch(InvalidOperationException){return "Selected field";}catch(Win32Exception){return "Selected field";}
     }
     internal static bool Matches(Target target) {

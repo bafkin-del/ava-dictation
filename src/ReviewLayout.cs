@@ -31,7 +31,13 @@ namespace Ava {
     }
     private void PanelBorder(object sender,PaintEventArgs e){
       var c=(Control)sender;
-      using(var p=new Pen(c.ContainsFocus?Ui.Link:Ui.Line))e.Graphics.DrawRectangle(p,0,0,c.Width-1,c.Height-1);
+      if(c.Width<4||c.Height<4)return;
+      var g=e.Graphics;g.Clear(Ui.Paper);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+      using(var path=Ui.Round(new RectangleF(1,1,c.Width-2,c.Height-2),Px(13)))
+      using(var fill=new SolidBrush(Ui.Canvas))
+      using(var p=new Pen(c.ContainsFocus?Ui.Link:Ui.Line,Math.Max(1f,(float)density))){
+        g.FillPath(fill,path);g.DrawPath(p,path);
+      }
     }
     private void Collapse(){if(CollapseRequested!=null)CollapseRequested();else Close();}
     private void BuildNoteMenu(){
@@ -63,6 +69,7 @@ namespace Ava {
       suggestionTips.SetToolTip(insert,canInsert?insert.Text+"  Ctrl+Enter":ChooseHint);
     }
     internal void Recovery(bool failed,bool enabled,bool dirty){
+      if(failed)ExpandRibbon();
       recovery.ForeColor=failed?Ui.Error:Ui.Muted;
       recovery.Text=failed?Ui.T("Save failed · copy now","ذخیره نشد • کپی کنید"):!enabled?Ui.T("Recovery off","بازیابی خاموش"):dirty?Ui.T("Saving locally…","ذخیره در رایانه…"):Ui.T("Local recovery on","بازیابی محلی روشن");
       recovery.AccessibleName=recovery.Text;
@@ -100,9 +107,10 @@ namespace Ava {
     internal static Size PanelSize(Size screen,bool comparison,double scale){
       int w=(int)(screen.Width/scale),h=(int)(screen.Height/scale);
       bool wide=comparison&&w>=664;
-      return new Size(Math.Max(280,Math.Min(w-16,wide?640:460)),Math.Max(280,Math.Min(h-16,!comparison?396:wide?424:550)));
+      return new Size(Math.Max(280,Math.Min(w-16,wide?700:540)),Math.Max(280,Math.Min(h-16,!comparison?412:wide?440:550)));
     }
     internal void ArrangeReview(){
+      if(RibbonMode)return;
       using(var g=CreateGraphics())density=g.DpiX/96.0;
       var area=Screen.FromControl(this).WorkingArea;
       var logical=PanelSize(area.Size,compare,density);

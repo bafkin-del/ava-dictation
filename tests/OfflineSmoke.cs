@@ -40,6 +40,39 @@ namespace Ava {
         image.Save(Path.Combine(Path.GetDirectoryName(report), name + ".png"));
       }
     }
+    private static async Task TestRibbon(Form host,TextBox destination){
+      using(var app=new FloatingForm(true,new Transcriber(new RegressionHandler()),null,null,new RegressionCapture())){
+        app.Show();await TestDesktop.Focus(host,destination);
+        RegressionTests.Set(app,"autoInsert",false);
+        await app.Toggle();await app.Toggle();
+        var primary=(RibbonButton)RegressionTests.Get(app,"primary");
+        Require(app.Preview!=null&&app.Preview.RibbonMode&&destination.Focused&&primary.InsertAction,
+          "Quick review expected the original field. Preview="+(app.Preview!=null)+" strip="+(app.Preview!=null&&app.Preview.RibbonMode)
+          +" focus="+destination.Focused+" active="+(Form.ActiveForm==null?"none":Form.ActiveForm.GetType().Name)+" action="+primary.Text+" state="+app.State+" status="+RegressionTests.Get(app,"detail"));
+        var saved=app.LastText;
+        int writes=0;
+        EventHandler changed=(o,e)=>writes++;
+        destination.TextChanged+=changed;
+        try{
+          primary.PerformClick();
+          primary.PerformClick();
+          await Task.Delay(350);
+          Require(writes==1&&destination.Text==saved&&app.Preview==null&&app.State==DictationState.Inserted,"Quick insertion duplicated, changed, or lost text.");
+        }finally{destination.TextChanged-=changed;}
+        Log("PASS: quick review keeps the original field active and inserts once even on a double click.");
+        await TestDesktop.Focus(host,destination);
+        await app.Toggle();await app.Toggle();
+        Require(app.Preview!=null&&app.Preview.RibbonMode,"Second short note skipped the quick strip.");
+        using(var other=new IsolatedDestination{Location=new Point(4,4),Size=new Size(152,24)}){
+          host.Controls.Add(other);other.BringToFront();other.Focus();
+          Require(other.Focused,"Fixture could not focus second field.");
+          primary.PerformClick();await Task.Delay(200);
+          Require(other.Text==""&&destination.Text==""&&app.LastText==saved&&app.Preview!=null&&!app.Preview.RibbonMode,"Changed destination accepted text or lost the note.");
+        }
+        Log("PASS: quick action on a stale field holds the draft for editing without pasting.");
+        app.Close();
+      }
+    }
     private static bool EngineStillRunning() {
       // A different installation may legitimately be transcribing at the same time.
       foreach(var process in Process.GetProcessesByName("whisper-cli")){
@@ -77,7 +110,7 @@ namespace Ava {
       host.Controls.Add(box);
       host.Shown += async (sender, eventArgs) => {
         try {
-          if(Native.IsolatedTest)await WindowsFields.Check(host,Log);
+          if(Native.IsolatedTest){await WindowsFields.Check(host,Log);await TestRibbon(host,box);}
           var handler = new OfflineRejectNetwork();
           var capture = new OfflineSampleCapture { Audio = File.ReadAllBytes(Path.Combine(samples,"persian-english.mp3")) };
           string[] before = Directory.GetDirectories(Path.GetTempPath(),"Ava-*");

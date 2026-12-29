@@ -81,12 +81,12 @@ namespace Ava {
       Text=Ui.T("Suggested spellings","املای پیشنهادی");BackColor=Ui.Paper;ForeColor=Ui.Ink;
       Font=Ui.Face(10);StartPosition=FormStartPosition.CenterParent;MinimizeBox=MaximizeBox=false;
       ClientSize=new Size(542,486);FormBorderStyle=FormBorderStyle.FixedDialog;KeyPreview=true;
-      var title=new Label{Text=Ui.T("Suggested spellings","املای پیشنهادی"),Font=Ui.Face(14,true),Bounds=new Rectangle(22,14,498,32)};
-      var help=new Label{Bounds=new Rectangle(22,49,498,47),ForeColor=Ui.Muted,Text=Ui.T("Enter one phrase = spelling per line. Ava saves the list on this PC and asks before changing a word.","هر سطر یک عبارت = املا. فهرست روی این رایانه ذخیره می‌شود. تغییر هر واژه به تأیید شما نیاز دارد.")};
-      group=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Bounds=new Rectangle(22,101,192,32),AccessibleName=Ui.T("Category","دسته")};
+      var title=new Label{Text=Ui.T("Suggested spellings","املای پیشنهادی"),Font=Ui.Face(15,true),Bounds=new Rectangle(22,13,498,36)};
+      var help=new Label{Bounds=new Rectangle(22,57,498,43),ForeColor=Ui.Muted,Text=Ui.T("Enter one phrase = spelling per line. Ava saves the list on this PC and asks before changing a word.","هر سطر یک عبارت = املا. فهرست روی این رایانه ذخیره می‌شود. تغییر هر واژه به تأیید شما نیاز دارد.")};
+      group=new DialogChoice{DropDownStyle=ComboBoxStyle.DropDownList,Bounds=new Rectangle(22,101,192,32),AccessibleName=Ui.T("Category","دسته")};
       group.Items.AddRange(new object[]{Ui.T("Everyday","روزمره"),Ui.T("Software","نرم‌افزار"),Ui.T("Medical","پزشکی")});
       group.SelectedIndex=0;
-      enabled=new CheckBox{Bounds=new Rectangle(232,99,288,30),Text=Ui.T("Suggest words in this category","پیشنهاد واژه‌های این دسته")};
+      enabled=new DialogSwitch{Bounds=new Rectangle(232,101,288,30),Text=Ui.T("Suggest words in this category","پیشنهاد واژه‌های این دسته")};
       query=new TextBox{Bounds=new Rectangle(22,142,350,28),AccessibleName=Ui.T("Find across categories","جستجو در همهٔ دسته‌ها")};
       var next=ButtonAt(Ui.T("Find next","بعدی"),384,138,136,false);
       editor=new TextBox{Multiline=true,MaxLength=SpellingBook.Limit,WordWrap=false,ScrollBars=ScrollBars.Both,Bounds=new Rectangle(22,182,498,184),Font=Ui.Face(11),AccessibleName=Text,HideSelection=false};
@@ -96,6 +96,8 @@ namespace Ava {
       var cancel=ButtonAt(Ui.T("Cancel","لغو"),282,431,113,false);
       cancel.DialogResult=DialogResult.Cancel;
       Controls.AddRange(new Control[]{title,help,group,enabled,query,next,editor,sample,forget,cancel,save});
+      if(Ui.Persian){RightToLeft=RightToLeft.Yes;RightToLeftLayout=true;}
+      Ui.DialogHeader(this,title,2);
       CancelButton=cancel;Ui.Skin(this);
       group.SelectedIndexChanged+=(s,e)=>SwitchTo(group.SelectedIndex);
       editor.TextChanged+=(s,e)=>PreviewLine();
@@ -117,7 +119,7 @@ namespace Ava {
       ActiveControl=editor;
     }
     static Button ButtonAt(string text,int x,int y,int width,bool primary){
-      return new Button{Text=text,BackColor=primary?Ui.Accent:Ui.Canvas,Bounds=new Rectangle(x,y,width,36)};
+      return new DialogButton{Text=text,BackColor=primary?Ui.Accent:Ui.Canvas,Bounds=new Rectangle(x,y,width,36)};
     }
     void Collect(){book.Pages[page]=editor.Text;book.Enabled[page]=enabled.Checked;}
     void SwitchTo(int index){

@@ -103,9 +103,9 @@ namespace Ava {
       var title=new Label{Text=selected==null?Ui.T("Device unavailable","میکروفون در دسترس نیست"):selected.Name,Bounds=new Rectangle(20,15,460,31),AutoEllipsis=true,Font=Ui.Face(12,true),ForeColor=Ui.Ink};
       var msg=new Label{Text=Ui.T("Stay quiet for one second, then speak for four. The test stays in memory until you close this window.","یک ثانیه سکوت کنید، سپس چهار ثانیه حرف بزنید. با بستن پنجره صدا پاک می‌شود."),Bounds=new Rectangle(20,57,460,63),ForeColor=Ui.Ink};
       var level=new ProgressBar{Bounds=new Rectangle(20,134,460,14),AccessibleName="Input level"};
-      var start=new Button{Text=Ui.T("Start test","شروع آزمون"),BackColor=Ui.Accent,Bounds=new Rectangle(20,184,148,42),Enabled=selected!=null};
-      var play=new Button{Text=Ui.T("Play","پخش"),Bounds=new Rectangle(182,184,138,42),Enabled=false};
-      var done=new Button{Text=Ui.T("Discard","پاک کردن"),Bounds=new Rectangle(334,184,146,42),DialogResult=DialogResult.Cancel};
+      var start=new DialogButton{Text=Ui.T("Start test","شروع آزمون"),BackColor=Ui.Accent,Bounds=new Rectangle(20,184,148,42),Enabled=selected!=null};
+      var play=new DialogButton{Text=Ui.T("Play","پخش"),Bounds=new Rectangle(182,184,138,42),Enabled=false};
+      var done=new DialogButton{Text=Ui.T("Discard","پاک کردن"),Bounds=new Rectangle(334,184,146,42),DialogResult=DialogResult.Cancel};
       start.Click+=(s,e)=>{
         try{player.Dispose();mic.SetCadence(100);mic.Start(key);start.Enabled=play.Enabled=false;clock.Restart();timer.Start();}
         catch(Exception ex){msg.Text=ex.Message;}
@@ -121,7 +121,8 @@ namespace Ava {
         }catch(Exception ex){msg.Text=ex.Message;}
       };
       play.Click+=(s,e)=>player.Play(data);
-      Controls.AddRange(new Control[]{title,msg,level,start,play,done});CancelButton=done;Ui.Skin(this);
+      Controls.AddRange(new Control[]{title,msg,level,start,play,done});if(Ui.Persian){RightToLeft=RightToLeft.Yes;RightToLeftLayout=true;}
+      Ui.DialogHeader(this,title,0);CancelButton=done;Ui.Skin(this);
     }
     protected override void Dispose(bool disposing){
       if(disposing){timer.Dispose();player.Dispose();mic.Dispose();if(data!=null)Array.Clear(data,0,data.Length);}
@@ -168,11 +169,13 @@ namespace Ava {
           catch(Exception error){state.Text=error.Message;}
         }
       };
-      Controls.AddRange(new Control[]{label,parts,text,state,play,retry,save,cancel});Ui.Skin(this);
+      Controls.AddRange(new Control[]{label,parts,text,state,play,retry,save,cancel});
+      if(Ui.Persian){RightToLeft=RightToLeft.Yes;RightToLeftLayout=true;}
+      Ui.DialogHeader(this,label,1);Ui.Skin(this);
       Shown+=async(s,e)=>await ProcessFile(-1,false);
       FormClosing+=(s,e)=>{if(active!=null){e.Cancel=true;closeAfter=true;active.Cancel();}else player.Dispose();};
     }
-    Button Make(string caption,int x){return new Button{Text=caption,Bounds=new Rectangle(x,361,152,42)};}
+    Button Make(string caption,int x){return new DialogButton{Text=caption,Bounds=new Rectangle(x,361,152,42)};}
     private async Task ProcessFile(int requested,bool listen){
       if(active!=null)return;
       if(requested<0&&edits.Count!=0)return;
