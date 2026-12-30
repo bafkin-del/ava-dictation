@@ -7,6 +7,17 @@ namespace Ava {
   internal sealed partial class FloatingForm {
     internal const int BarWidth=656,BarHeight=64;
     private string lastDuration="";
+    private Motion selection;
+    private void PaintSelector(){
+      if(primary==null||IsDisposed)return;
+      var track=Rectangle.Union(languageSwitch.Bounds,englishSwitch.Bounds);
+      track.Inflate(2,2);
+      Invalidate(track,true);
+    }
+    private void SelectLanguage(bool english){
+      if(selection==null)selection=new Motion(this,PaintSelector);
+      selection.To(english?1:0,175);
+    }
     private void FitToolbar(){
       var work=Screen.FromControl(this).WorkingArea;
       float scale;
@@ -15,7 +26,7 @@ namespace Ava {
       PositionToolbar();
     }
     internal static Point RibbonAnchor(Rectangle area,Rectangle anchor,Size note){
-      int gap=Math.Max(2,anchor.Height/20);
+      int gap=Math.Max(4,anchor.Height/8);
       int y=anchor.Top-gap-note.Height;
       if(y<area.Top)y=anchor.Bottom+gap;
       return WindowPlacement.Clamp(area,note,new Point(anchor.Left+(anchor.Width-note.Width)/2,y));
@@ -70,15 +81,19 @@ namespace Ava {
       float s=Height/(float)BarHeight;
       var group=Rectangle.Union(languageSwitch.Bounds,englishSwitch.Bounds);
       group.Inflate(2,2);
-      using(var path=Ui.Round(group,11*s))
-      using(var brush=new SolidBrush(Ui.Contrast?Ui.Paper:Color.FromArgb(29,208,228,255)))
-      using(var line=new Pen(Ui.Contrast?Ui.Line:Color.FromArgb(48,198,226,255))){
+      using(var path=Ui.Round(group,group.Height/2f))
+      using(var brush=new SolidBrush(Ui.Contrast?Ui.Paper:Color.FromArgb(Ui.Dark?56:15,Ui.Dark?Color.Black:Ui.Ink)))
+      using(var line=new Pen(RibbonInk.Rim)){
         g.FillPath(brush,path);g.DrawPath(line,path);
+        float t=selection==null?0:selection.Value;
+        float start=languageSwitch.Left+(englishSwitch.Left-languageSwitch.Left)*t;
+        var thumb=new RectangleF(start+.5f,languageSwitch.Top+.5f,languageSwitch.Width-1,languageSwitch.Height-1);
+        RibbonInk.Pearl(g,thumb,thumb.Height/2f,0,0);
         float x=Ui.Persian?Width-59*s:59*s;
-        g.DrawLine(line,x,18*s,x,46*s);
+        g.DrawLine(line,x,21*s,x,43*s);
         if(signal.Visible){
           x=Ui.Persian?signal.Left-4*s:signal.Right+4*s;
-          g.DrawLine(line,x,18*s,x,46*s);
+          g.DrawLine(line,x,21*s,x,43*s);
         }
       }
     }

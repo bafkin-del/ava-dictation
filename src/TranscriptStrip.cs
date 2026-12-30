@@ -44,6 +44,7 @@ namespace Ava {
       if(!fits&&!RibbonMode)return;
       SuspendLayout();
       RibbonMode=fits;
+      Opacity=fits?RibbonInk.Opacity(true):1;
       foreach(var control in new Control[]{heading,rawToggle,more,close,count,recovery,message,editorHost,undoFix,copy,insert,hint})
         control.Visible=!fits;
       chips.Visible=!fits&&HasSuggestions;nextMark.Visible=!fits&&uncertain.Count>0;

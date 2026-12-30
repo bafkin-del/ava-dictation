@@ -77,6 +77,7 @@ namespace Ava {
       var mark=new DialogMark(icon){BackColor=parent.BackColor,Bounds=new Rectangle(iconX,title.Top,36,36)};
       parent.Controls.Add(mark);
       title.TextAlign=ContentAlignment.MiddleLeft;
+      if(parent is Form)FrameDialog((Form)parent,title);
     }
   }
 
@@ -133,7 +134,7 @@ namespace Ava {
       PaintLabel(g,Text,new Rectangle(rtl?space:inset,0,Width-inset-space,Height),Enabled?Ui.Ink:Ui.Muted);
       float x=rtl?16*scale:Width-16*scale,y=Height/2f;
       var state=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
-      using(var pen=new Pen(Enabled?Ui.Link:Ui.Muted,1.6f*scale)){
+      using(var pen=new Pen(Enabled?Ui.Ink:Ui.Muted,1.6f*scale)){
         pen.StartCap=pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;
         for(int i=-1;i<=1;i+=2){
           float edge=y+i*2*scale;
@@ -145,7 +146,11 @@ namespace Ava {
   }
 
   internal sealed class DialogSwitch:CheckBox {
+    readonly Motion position;
     internal DialogSwitch(){
+      position=new Motion(this);
+      CheckedChanged+=(s,e)=>position.To(Checked?1:0,175);
+      VisibleChanged+=(s,e)=>position.Snap(Checked?1:0);
       if(Ui.Contrast)return;
       SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
       Cursor=Cursors.Hand;
@@ -156,11 +161,11 @@ namespace Ava {
       bool rtl=RightToLeft==RightToLeft.Yes;
       float scale=Math.Min(g.DpiX/96f,Height/23f),height=19*scale,width=33*scale;
       float start=rtl?2:Width-width-2,y=(Height-height)/2;
-      Color fill=Checked?Ui.Accent:Ui.Blend(Ui.Muted,Ui.Paper,.23f);
+      Color fill=Ui.Blend(Ui.Blend(Ui.Muted,Ui.Paper,.34f),Ui.Dark?Color.FromArgb(42,114,221):Ui.Accent,position.Value);
       if(!Enabled)fill=Ui.Blend(fill,BackColor,.53f);
       Ui.RoundedFill(g,new RectangleF(start,y,width,height),height/2,fill,fill,Color.Empty);
       float diameter=height-4*scale;
-      float x=start+2*scale+(Checked!=rtl?width-height:0);
+      float x=start+2*scale+(width-height)*(rtl?1-position.Value:position.Value);
       Ui.RoundedFill(g,new RectangleF(x,y+2*scale,diameter,diameter),diameter/2,Color.White,Color.White,Color.Empty);
       int gap=(int)(width+12*scale);
       var flags=rtl?TextFormatFlags.RightToLeft|TextFormatFlags.Right:TextFormatFlags.Left;

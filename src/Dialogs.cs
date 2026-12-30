@@ -272,6 +272,7 @@ namespace Ava {
         foreach(var binding in new[]{recBox,insBox,engBox,keyBox})binding.RightToLeft=RightToLeft.No;
       }
       Ui.Skin(this);
+      Ui.FrameDialog(this,heading);
       sampleResult.BackColor=Ui.Paper;sampleResult.ForeColor=Ui.Link;
       DivideAbove(recording,liveChoice);DivideAbove(privacy,recover);DivideAbove(privacy,erase);
       DivideAbove(display,motion);DivideAbove(display,mini);

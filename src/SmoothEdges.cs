@@ -18,7 +18,7 @@ namespace Ava {
       owner.LocationChanged+=Changed;owner.SizeChanged+=Changed;owner.VisibleChanged+=Changed;owner.FormClosed+=Closed;
       Render();
     }
-    private const int Padding=14;
+    private const int Padding=20;
     private Size paintedSize;
     private void Changed(object sender,EventArgs e){
       if(Handle!=IntPtr.Zero&&owner.Visible&&owner.WindowState!=FormWindowState.Minimized&&owner.Size==paintedSize){
@@ -35,9 +35,9 @@ namespace Ava {
         using(var edge=CreatePerimeter(owner.Size,radius(),ribbon!=null&&ribbon(),owner is PreviewForm)){
           g.SmoothingMode=SmoothingMode.AntiAlias;
           if(!Ui.Contrast){
-            for(int i=1;i<=10;i++){
-              using(var path=Ui.Round(new RectangleF(Padding-i,Padding-i+4,owner.Width+2*i,owner.Height+2*i),radius()+i))
-              using(var shadow=new Pen(Color.FromArgb((11-i)*3,0,17,50),2f))g.DrawPath(shadow,path);
+            for(int i=1;i<=14;i++){
+              using(var path=Ui.Round(new RectangleF(Padding-i,Padding-i+5,owner.Width+2*i,owner.Height+2*i),radius()+i))
+              using(var shadow=new Pen(Color.FromArgb((15-i)*(Ui.Dark?2:1),18,17,25),2.3f))g.DrawPath(shadow,path);
             }
           }
           g.DrawImageUnscaled(edge,Padding,Padding);
@@ -52,11 +52,11 @@ namespace Ava {
         } finally {if(previous!=IntPtr.Zero)SelectObject(memory,previous);DeleteObject(image);DeleteDC(memory);ReleaseDC(IntPtr.Zero,screen);}
       }
     }
-    internal static Bitmap CreatePerimeter(Size size,float radius,bool blue=false,bool note=false) {
+    internal static Bitmap CreatePerimeter(Size size,float radius,bool compact=false,bool note=false) {
       var bitmap=new Bitmap(size.Width,size.Height,PixelFormat.Format32bppPArgb);
       using(var graphics=Graphics.FromImage(bitmap)) {
         graphics.Clear(Color.Transparent);
-        if(blue)RibbonInk.Surface(graphics,size,radius,note);else Ui.Surface(graphics,size,radius);
+        if(compact)RibbonInk.Surface(graphics,size,radius,note);else Ui.Surface(graphics,size,radius);
         graphics.CompositingMode=CompositingMode.SourceCopy;
         using(var inside=Ui.Round(new RectangleF(4,4,size.Width-8,size.Height-8),Math.Max(1,radius-4)))
         using(var clear=new SolidBrush(Color.Transparent))graphics.FillPath(clear,inside);

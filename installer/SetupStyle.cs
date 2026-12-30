@@ -6,11 +6,11 @@ using System.Windows.Forms;
 
 namespace AvaSetup {
     internal static class Style {
-        internal static readonly Color Ink = SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(10, 32, 66);
-        internal static readonly Color Subtle = SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(70, 91, 120);
-        internal static readonly Color Background = SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(245, 248, 253);
+        internal static readonly Color Ink = SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(28, 29, 34);
+        internal static readonly Color Subtle = SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(88, 91, 101);
+        internal static readonly Color Background = SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(245, 245, 247);
         internal static readonly Color Blue = Color.FromArgb(0, 101, 244);
-        internal static readonly Color Edge = Color.FromArgb(206, 217, 232);
+        internal static readonly Color Edge = Color.FromArgb(220, 221, 226);
 
         internal static string FormatSize(long bytes) {
             return bytes >= 1000000000 ? (bytes / 1000000000d).ToString("0.00") + " GB"
@@ -65,8 +65,8 @@ namespace AvaSetup {
         protected override void OnPaint(PaintEventArgs e) {
             var g = e.Graphics;
             float s = Width / 560f;
-            using (var gradient = new LinearGradientBrush(ClientRectangle, Color.FromArgb(15, 44, 86),
-                    Color.FromArgb(5, 20, 45), 10f))
+            using (var gradient = new LinearGradientBrush(ClientRectangle, Color.FromArgb(255, 255, 255),
+                    Color.FromArgb(234, 234, 240), 10f))
                 g.FillRectangle(gradient, ClientRectangle);
             if (tile != null) {
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
@@ -74,13 +74,13 @@ namespace AvaSetup {
             }
             int x = (int)((tile == null ? 27 : 100)*s);
             using (var heading = new Font("Segoe UI Semibold", 25*s, GraphicsUnit.Pixel))
-                Style.Label(g, Text, heading, Color.White, x, (int)(393*s)-x, (int)(36*s), TextFormatFlags.Left, (int)(22*s));
+                Style.Label(g, Text, heading, Style.Ink, x, (int)(393*s)-x, (int)(36*s), TextFormatFlags.Left, (int)(22*s));
             using (var sub = new Font("Segoe UI", 14*s, GraphicsUnit.Pixel))
-                Style.Label(g, Subtitle, sub, Color.FromArgb(201, 222, 255), x+1, (int)(393*s)-x, (int)(24*s), TextFormatFlags.Left, (int)(59*s));
+                Style.Label(g, Subtitle, sub, Style.Subtle, x+1, (int)(393*s)-x, (int)(24*s), TextFormatFlags.Left, (int)(59*s));
             int[] heights = { 6, 12, 24, 13, 30, 50, 26, 17, 40, 56, 32, 16, 25, 12, 6 };
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using (var spectrum = new LinearGradientBrush(new PointF(405*s, 0), new PointF(534*s, 0),
-                Color.FromArgb(22, 107, 255), Color.FromArgb(117, 223, 255)))
+                Color.FromArgb(22, 107, 255), Color.FromArgb(124, 114, 198)))
             using (var pen = new Pen(spectrum, 4*s) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
                 for (int i = 0; i < heights.Length; i++) {
                     float px = (406 + i*9)*s, dy = heights[i]*s/2;
@@ -112,7 +112,7 @@ namespace AvaSetup {
             Color edge = selected || (Enabled && hover) ? Style.Blue : Style.Edge;
             Color ink = Enabled ? Style.Ink : Style.Subtle;
             Style.Box(g, new RectangleF(1, 1, Width-2, Height-2), 10*s,
-                selected ? Color.FromArgb(233, 243, 255) : Color.White, edge);
+                selected ? Color.FromArgb(243, 245, 249) : Color.White, edge);
             Color tick = Checked ? (Enabled ? Style.Blue : Style.Subtle) : Color.White;
             Style.Box(g, new RectangleF(15*s, 13*s, 16*s, 16*s), 4*s, tick, Checked ? tick : Style.Subtle);
             if (Checked) using (var pen = new Pen(Color.White, 2*s) { LineJoin = LineJoin.Round })
@@ -142,8 +142,8 @@ namespace AvaSetup {
             var g = e.Graphics;
             g.Clear(Style.Background);
             float s = Height / 40f;
-            Color fill = primary ? Style.Blue : Color.White;
-            if (hover) fill = primary ? Color.FromArgb(0, 82, 214) : Color.FromArgb(234, 241, 252);
+            Color fill = primary ? Style.Ink : Color.White;
+            if (hover) fill = primary ? Color.FromArgb(51, 52, 59) : Color.FromArgb(234, 234, 238);
             if (!Enabled) fill = Color.FromArgb(225, 233, 244);
             Style.Box(g, new RectangleF(1, 1, Width-2, Height-2), 10*s, fill, primary ? fill : Style.Edge);
             Color ink = !Enabled ? Style.Subtle : primary ? Color.White : Style.Ink;

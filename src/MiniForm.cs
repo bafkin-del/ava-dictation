@@ -28,6 +28,7 @@ namespace Ava {
     private bool moving,dragged;
     private double fade=0.7;
     private Bitmap cachedFace;
+    private readonly PressFeedback touch;
     private int paintedState=-1,paintedSide=-1,paintedAlpha=-1;
     private Point paintedLocation;
     private string previousTip;
@@ -36,6 +37,7 @@ namespace Ava {
     protected override CreateParams CreateParams{get{var cp=base.CreateParams;cp.ExStyle|=0x08080000;return cp;}}
     internal MiniForm(FloatingForm owner){
       this.owner=owner;
+      touch=new PressFeedback(this,()=>{paintedState=-1;if(Visible)RefreshNow();});
       AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;Font=new Font("Segoe UI",9);
       Text="Ava mini";ClientSize=new Size(56,56);MinimumSize=new Size(56,56);FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;StartPosition=FormStartPosition.Manual;BackColor=Ui.Paper;
       SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
@@ -89,10 +91,11 @@ namespace Ava {
       float d=Math.Min(Width,Height);
       graphics.SmoothingMode=SmoothingMode.AntiAlias;graphics.PixelOffsetMode=PixelOffsetMode.HighQuality;graphics.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
       RibbonInk.Surface(graphics,new Size((int)d,(int)d),d/2,false);
-      float inner=d*.82f,x=(Width-inner)/2f,y=(Height-inner)/2f;
+      float inner=d*(.82f-(Ui.Reduced?0:touch.Depth*.066f)),x=(Width-inner)/2f,y=(Height-inner)/2f;
       var face=new RectangleF(x,y,inner,inner);
-      RibbonInk.Accent(graphics,face,inner/2f,recording,false,false);
-      RibbonInk.Microphone(graphics,face,recording,busy);
+      if(recording)RibbonInk.Accent(graphics,face,inner/2f,true,touch.Hover,touch.Depth);
+      else RibbonInk.Pearl(graphics,face,inner/2f,touch.Hover,touch.Depth);
+      RibbonInk.Microphone(graphics,face,recording,busy,recording?1:0);
       if(recording){
         using(var ring=new SolidBrush(Ui.Paper))graphics.FillEllipse(ring,d*.65f,d*.1f,d*.23f,d*.23f);
         using(var led=new SolidBrush(Ui.Stop))graphics.FillEllipse(led,d*.69f,d*.14f,d*.15f,d*.15f);

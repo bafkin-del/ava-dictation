@@ -11,10 +11,10 @@ namespace Ava {
     readonly Label caption;
     internal LiveStrip(bool english){
       FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
-      StartPosition=FormStartPosition.Manual;BackColor=Ui.Contrast?Ui.Paper:Color.FromArgb(16,44,83);DoubleBuffered=true;
+      StartPosition=FormStartPosition.Manual;BackColor=Ui.Paper;Opacity=RibbonInk.Opacity(true);DoubleBuffered=true;
       AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
       ClientSize=new Size(410,115);
-      Controls.Add(new Label{Text=Ui.T("Live draft   ·   May change","پیش‌نویس زنده   •   موقت"),ForeColor=RibbonInk.Cyan,
+      Controls.Add(new Label{Text=Ui.T("Live draft   ·   May change","پیش‌نویس زنده   •   موقت"),ForeColor=Ui.Link,
         Bounds=new Rectangle(Ui.Persian?18:48,10,344,23),Font=Ui.Face(9.5f,true),
         RightToLeft=Ui.Persian?RightToLeft.Yes:RightToLeft.No,TextAlign=ContentAlignment.MiddleLeft});
       caption=new Label{Bounds=new Rectangle(18,37,374,69),Font=Ui.Face(12),ForeColor=RibbonInk.Ink,UseMnemonic=false,
@@ -28,8 +28,8 @@ namespace Ava {
     protected override void OnPaint(PaintEventArgs e){
       base.OnPaint(e);
       float scale=Width/410f;
-      Ui.RoundedFill(e.Graphics,new RectangleF(2.5f,2.5f,Width-5,Height-5),19*scale,BackColor,BackColor,Ui.Contrast?Ui.Line:Color.FromArgb(88,144,211));
-      Ui.SectionIcon(e.Graphics,1,new RectangleF((Ui.Persian?370:18)*scale,10*scale,22*scale,22*scale),RibbonInk.Cyan);
+      Ui.RoundedFill(e.Graphics,new RectangleF(2.5f,2.5f,Width-5,Height-5),19*scale,BackColor,BackColor,Ui.Line);
+      Ui.SectionIcon(e.Graphics,1,new RectangleF((Ui.Persian?370:18)*scale,10*scale,22*scale,22*scale),Ui.Link);
     }
     protected override bool ShowWithoutActivation {get{return true;}}
     protected override CreateParams CreateParams {get{var cp=base.CreateParams;cp.ExStyle|=0x08000080;return cp;}}

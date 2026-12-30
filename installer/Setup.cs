@@ -9,9 +9,9 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Ava Dictation Setup")]
 [assembly: System.Reflection.AssemblyProduct("Ava Dictation")]
-[assembly: System.Reflection.AssemblyVersion("0.9.0.2")]
-[assembly: System.Reflection.AssemblyFileVersion("0.9.0.2")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.9.0-beta.2")]
+[assembly: System.Reflection.AssemblyVersion("0.9.0.3")]
+[assembly: System.Reflection.AssemblyFileVersion("0.9.0.3")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.9.0-beta.3")]
 
 namespace AvaSetup {
     internal sealed class Setup : Form {

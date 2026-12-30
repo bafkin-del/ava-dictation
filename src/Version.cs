@@ -6,5 +6,5 @@ using System.Reflection;
 [assembly: AssemblyCompany("Ava contributors")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 bafkin-del and Ava contributors")]
 [assembly: AssemblyVersion("0.9.0.0")]
-[assembly: AssemblyFileVersion("0.9.0.2")]
-[assembly: AssemblyInformationalVersion("0.9.0-beta.2")]
+[assembly: AssemblyFileVersion("0.9.0.3")]
+[assembly: AssemblyInformationalVersion("0.9.0-beta.3")]

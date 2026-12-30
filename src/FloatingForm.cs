@@ -161,13 +161,14 @@ namespace Ava {
       bool active=value==DictationState.Listening||value==DictationState.Waiting,processing=value==DictationState.Working||value==DictationState.Cancelling;
       if(value==DictationState.Inserted)confirmationUntil=DateTime.UtcNow.AddSeconds(2);
       string title=StateTitle(value);
-      status.Text=title;status.ForeColor=value==DictationState.Error||active?RibbonInk.Danger:value==DictationState.Inserted?RibbonInk.Cyan:RibbonInk.Ink;
+      status.Text=title;status.ForeColor=value==DictationState.Error||active?RibbonInk.Danger:value==DictationState.Inserted?RibbonInk.Confirm:RibbonInk.Ink;
       status.AccessibleName=title;
       if(announce&&IsHandleCreated)AccessibilityNotifyClients(AccessibleEvents.NameChange,Controls.IndexOf(status));
       tooltip.SetToolTip(status,Ui.Persian?VisibleMessage():message);ShowDestination();
       if(value==DictationState.Listening&&announce)signal.Reset();
       languageSwitch.Selected=!(busy?workingEnglish:englishMode);
       englishSwitch.Selected=!languageSwitch.Selected;
+      SelectLanguage(englishSwitch.Selected);
       languageSwitch.Enabled=englishSwitch.Enabled=!active&&!processing;
       languageSwitch.AccessibleName=Ui.T("Dictate in Persian","گفتار فارسی");
       englishSwitch.AccessibleName=Ui.T("Dictate in English","گفتار انگلیسی");

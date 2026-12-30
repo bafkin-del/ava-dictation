@@ -1,13 +1,13 @@
 <p align="center"><img src="assets/app-icon-128.png" width="72" alt=""></p>
 <h1 align="center">Ava · آوا</h1>
 <p align="center"><strong>Offline Persian and English dictation for Windows</strong><br>
-Windows 10 and 11 · x64 · 0.9.0-beta.2</p>
+Windows 10 and 11 · x64 · 0.9.0-beta.3</p>
 <p align="center"><a href="README.fa.md" lang="fa">راهنمای فارسی</a> · <a href="docs/SETUP.md">Installation</a> · <a href="docs/beta/TESTING.md">Test your PC</a> · <a href="docs/BLUE-RIBBON.md">New floating bar</a></p>
 
 Press **Ctrl+Space**, speak, then press it again. Ava can type into the field where you started or keep the text in a note for review. Choose **FA** or **EN** on the floating toolbar. You can switch the interface language separately.
 
 <p align="center">
-  <img src="docs/images/blue-ribbon.png" width="766" alt="Ava’s blue floating bar with a Persian note, Copy, language selection and Insert controls">
+  <img src="docs/images/glass-dark.png" width="786" alt="Ava’s floating bar with a Persian note, Copy, language selection and Insert controls">
   <br><em>Click the text above the bar to review and edit the note.</em>
 </p>
 
@@ -15,7 +15,7 @@ Press **Ctrl+Space**, speak, then press it again. Ava can type into the field wh
 
 [**AvaSetup.exe**](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/AvaSetup.exe) · [Watch the demo (MP4)](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/Ava-demo.mp4) · [Check SHA-256](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/SHA256SUMS.txt)
 
-These downloads are for the first public beta. To try the [new floating bar](docs/BLUE-RIBBON.md) in beta 2, [build this branch from source](docs/SETUP.md#build-from-source).
+These downloads are for the first public beta. To try the [new floating bar](docs/BLUE-RIBBON.md) in beta 3, [build this branch from source](docs/SETUP.md#build-from-source).
 
 1. Verify the installer using the [setup guide](docs/SETUP.md). The beta is unsigned. Run it from your usual Windows account.
 2. Keep **Large Turbo** selected for Persian and English. Choose **Small** for a lighter download or add **Givia** for Persian. Setup downloads the CPU engine and selected models once. A [local cache](docs/SETUP.md#install-from-a-local-cache) also works.

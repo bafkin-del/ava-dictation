@@ -34,17 +34,19 @@ namespace Ava {
     internal void SwitchLanguage(){SetEnglishMode(!englishMode);}
     private void RefreshSystemTheme(){
       if(closing||dialogOpen||IsDisposed)return;
-      bool contrast=Ui.Contrast,dark=Ui.Dark;
+      bool contrast=Ui.Contrast,dark=Ui.Dark,transparent=Ui.Transparency,reduced=Ui.Reduced;
       Ui.Configure(Ui.Theme,Ui.Persian,reduceMotion);
-      if(contrast==Ui.Contrast&&dark==Ui.Dark)return;
+      if(contrast==Ui.Contrast&&dark==Ui.Dark&&transparent==Ui.Transparency&&reduced==Ui.Reduced)return;
       bool open=preview!=null;CollapsePreview();DiscardPreview();
       ApplyShell();SetState(State,detail);
       if(open)OpenPreview(previewTarget);
     }
     private void ApplyShell(){
-      BackColor=Ui.Contrast?Ui.Paper:Color.FromArgb(8,27,54);ForeColor=RibbonInk.Ink;
+      BackColor=Ui.Paper;ForeColor=RibbonInk.Ink;
+      Opacity=RibbonInk.Opacity(false);
+      if(selection!=null)selection.Snap(englishSwitch.Selected?1:0);
       foreach(Control c in Controls)c.BackColor=Color.Transparent;
-      status.Font=Ui.Face(9.75f,true);hint.Font=Ui.Face(8.5f);primary.Font=Ui.Face(10,true);
+      status.Font=Ui.Face(10,true);hint.Font=Ui.Face(9);primary.Font=Ui.Face(10,true);
       record.ForeColor=Ui.OnAccent;expand.ForeColor=more.ForeColor=languageSwitch.ForeColor=Ui.Ink;
       status.RightToLeft=hint.RightToLeft=Ui.Persian?RightToLeft.Yes:RightToLeft.No;
       hint.ForeColor=RibbonInk.Secondary;
@@ -84,7 +86,7 @@ namespace Ava {
       status.Text=Ui.T("Listening  ","ضبط  ")+Ui.Ltr(TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss"));
       bool english=englishMode||IsEnglishHeld();
       if(englishSwitch.Selected!=english){
-        englishSwitch.Selected=english;languageSwitch.Selected=!english;
+        englishSwitch.Selected=english;languageSwitch.Selected=!english;SelectLanguage(english);
         englishSwitch.Invalidate();languageSwitch.Invalidate();
       }
     }

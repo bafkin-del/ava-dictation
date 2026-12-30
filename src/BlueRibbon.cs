@@ -4,51 +4,76 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 namespace Ava {
-  // The floating controls keep their own dark surface over both light and dark
-  // documents. Windows contrast colours always take precedence.
+  // The desktop compositor blends the compact windows. The editor stays opaque.
   internal static class RibbonInk {
-    internal static Color Ink {get{return Ui.Contrast?Ui.Ink:Color.White;}}
-    internal static Color Secondary {get{return Ui.Contrast?Ui.Ink:Color.FromArgb(188,214,245);}}
-    internal static Color Cyan {get{return Ui.Contrast?Ui.Link:Color.FromArgb(124,239,255);}}
-    internal static Color Danger {get{return Ui.Contrast?Ui.Ink:Color.FromArgb(255,176,185);}}
+    internal static Color Ink {get{return Ui.Ink;}}
+    internal static Color Secondary {get{return Ui.Muted;}}
+    internal static Color Confirm {get{return Ui.Success;}}
+    internal static Color Danger {get{return Ui.Error;}}
+    internal static Color Rim {get{return Ui.Contrast?Ui.Line:Color.FromArgb(Ui.Dark?46:27,Ink);}}
+    internal static double Opacity(bool note){
+      if(Ui.Contrast||!Ui.Transparency)return 1;
+      return note?.955:Ui.Dark?.93:.91;
+    }
     internal static void Surface(Graphics g,Size size,float radius,bool note){
       if(Ui.Contrast){Ui.Surface(g,size,radius);return;}
       if(size.Width<2||size.Height<2)return;
       g.SmoothingMode=SmoothingMode.AntiAlias;
       var box=new RectangleF(.5f,.5f,size.Width-1,size.Height-1);
+      Color top=Ui.Dark?Color.FromArgb(63,64,70):Color.White;
+      Color bottom=Ui.Dark?Color.FromArgb(33,34,39):Color.FromArgb(233,234,240);
+      if(note)bottom=Ui.Blend(bottom,Ui.Paper,.48f);
       using(var path=Ui.Round(box,radius))
-      using(var fill=new LinearGradientBrush(box,note?Color.FromArgb(39,81,133):Color.FromArgb(18,53,98),
-          note?Color.FromArgb(16,45,87):Color.FromArgb(5,19,44),90f))
-      using(var edge=new LinearGradientBrush(box,Color.FromArgb(157,209,255),Color.FromArgb(44,81,132),90f))
+      using(var fill=new LinearGradientBrush(box,top,bottom,90f))
+      using(var edge=new LinearGradientBrush(box,Color.FromArgb(Ui.Dark?145:255,Color.White),
+        Ui.Dark?Color.FromArgb(90,158,159,168):Color.FromArgb(105,158,158,167),90f))
       using(var pen=new Pen(edge,Math.Max(1f,size.Height/55f))){
-        g.FillPath(fill,path);g.DrawPath(pen,path);
-      }
-    }
-    internal static void Accent(Graphics g,RectangleF bounds,float radius,bool live,bool hover,bool pressed){
-      using(var path=Ui.Round(bounds,radius)){
-        if(Ui.Contrast){
-          using(var b=new SolidBrush(Ui.Accent))g.FillPath(b,path);
-          return;
+        g.FillPath(fill,path);
+        // A broad, oblique reflection inside the rim. Use parent coordinates
+        // for every child so no seams move while the controls animate.
+        using(var sheen=new LinearGradientBrush(box,Color.Transparent,Color.White,28f)){
+          var clear=Color.FromArgb(0,Color.White);
+          sheen.InterpolationColors=new ColorBlend{
+            Positions=new[]{0f,.19f,.44f,.83f,1f},
+            Colors=new[]{clear,Color.FromArgb(Ui.Dark?15:65,Color.White),clear,Color.FromArgb(Ui.Dark?11:72,Color.White),clear}};
+          g.FillPath(sheen,path);
         }
-        var top=live?Color.FromArgb(239,58,87):Color.FromArgb(8,124,255);
-        var bottom=live?Color.FromArgb(179,18,55):Color.FromArgb(3,77,222);
-        using(var fill=new LinearGradientBrush(bounds,top,bottom,90f))g.FillPath(fill,path);
-        if(hover||pressed)using(var wash=new SolidBrush(pressed?Color.FromArgb(55,0,8,42):Color.FromArgb(27,255,255,255)))g.FillPath(wash,path);
-        using(var p=new Pen(Color.FromArgb(98,168,228,255)))g.DrawPath(p,path);
+        g.DrawPath(pen,path);
       }
     }
-    internal static void Microphone(Graphics g,RectangleF bounds,bool stop,bool cancel){
+    internal static void Accent(Graphics g,RectangleF bounds,float radius,bool live,float hover,float depth){
+      if(Ui.Contrast){Ui.RoundedFill(g,bounds,radius,Ui.Accent,Ui.Accent,Ui.Line);return;}
+      Color face=live?Ui.Stop:Ui.Ink;
+      face=Ui.Blend(face,Ui.Paper,.085f*hover+.095f*depth);
+      Ui.RoundedFill(g,bounds,radius,Ui.Blend(face,Color.White,.09f),face,Color.FromArgb(40,Color.White));
+    }
+    internal static void Pearl(Graphics g,RectangleF bounds,float radius,float hover,float depth){
+      if(Ui.Contrast){Ui.RoundedFill(g,bounds,radius,Ui.Accent,Ui.Accent,Ui.Line);return;}
+      Color face=Ui.Dark?Color.FromArgb(81,82,89):Color.White;
+      face=Ui.Blend(face,Ink,.065f*hover+.11f*depth);
+      var shadow=bounds;shadow.Offset(0,1.15f*(1-depth));
+      Ui.RoundedFill(g,shadow,radius,Color.FromArgb(27,0,0,0),Color.FromArgb(27,0,0,0),Color.Empty);
+      Ui.RoundedFill(g,bounds,radius,Ui.Blend(face,Color.White,Ui.Dark?.08f:0),face,
+        Ui.Dark?Color.FromArgb(50,Color.White):Color.FromArgb(220,Color.White));
+    }
+    internal static void Microphone(Graphics g,RectangleF bounds,bool stop,bool cancel,float morph=0){
       var state=g.Save();
       g.TranslateTransform(bounds.Left,bounds.Top);g.ScaleTransform(bounds.Width/44f,bounds.Height/44f);
-      Color color=Ui.Contrast?Ui.OnAccent:Color.White;
+      Color color=Ui.Contrast||stop?Ui.OnAccent:Ui.Link;
       using(var pen=new Pen(color,2.1f){StartCap=LineCap.Round,EndCap=LineCap.Round}){
         if(cancel){g.DrawLine(pen,16,16,28,28);g.DrawLine(pen,16,28,28,16);}
-        else if(stop){
-          using(var b=new SolidBrush(color))using(var square=Ui.Round(new RectangleF(14,14,16,16),4))g.FillPath(b,square);
-        }else{
-          using(var mic=Ui.Round(new RectangleF(17.5f,10,9,16),4.5f))g.DrawPath(pen,mic);
-          g.DrawArc(pen,13,13,18,18,0,180);
-          g.DrawLine(pen,22,31,22,35);g.DrawLine(pen,18,35,26,35);
+        else{
+          float t=Ui.Reduced||Ui.Contrast?(stop?1:0):morph;
+          float w=9+6*t,h=17-2*t;
+          using(var mic=Ui.Round(new RectangleF(22-w/2f,10+4.5f*t,w,h),4.5f-1.6f*t)){
+            using(var solid=new SolidBrush(Color.FromArgb((int)(255*t),color)))g.FillPath(solid,mic);
+            g.DrawPath(pen,mic);
+          }
+          if(t<1){
+            pen.Color=Color.FromArgb((int)(255*(1-t)),color);
+            g.DrawArc(pen,13,13,18,18,90*t,180*(1-t));
+            g.DrawLine(pen,22,31,22,35-4*t);g.DrawLine(pen,18+4*t,35,26-4*t,35);
+          }
         }
       }
       g.Restore(state);
@@ -71,8 +96,14 @@ namespace Ava {
   internal enum RibbonPart {Record,Brand,Language,Action,Menu,Copy,Transcript}
   internal sealed class RibbonButton : Button {
     internal readonly RibbonPart Part;
-    internal bool Selected,Live,Cancelling,Success,InsertAction;
-    private bool over,down;
+    internal bool Selected,Cancelling,Success,InsertAction;
+    readonly PressFeedback feedback;
+    readonly Motion glyph;
+    bool live;
+    internal bool Live {
+      get{return live;}
+      set{live=value;glyph.To(value?1:0,155);}
+    }
     private void Caption(Graphics g,Rectangle bounds,Color ink,bool rtl,bool center){
       var state=g.Save();
       g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
@@ -86,17 +117,12 @@ namespace Ava {
       g.Restore(state);
     }
     internal RibbonButton(RibbonPart part,string text,float pts){
-      Part=part;
+      Part=part;feedback=new PressFeedback(this);glyph=new Motion(this);
       SetStyle(ControlStyles.UserPaint|ControlStyles.SupportsTransparentBackColor|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
       FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;UseVisualStyleBackColor=false;
-      Font=new Font("Segoe UI",pts,FontStyle.Bold);BackColor=Color.Transparent;ForeColor=RibbonInk.Ink;
+      Font=new Font("Segoe UI Semibold",pts,FontStyle.Regular);BackColor=Color.Transparent;ForeColor=RibbonInk.Ink;
       Text=text;UseMnemonic=false;Cursor=Cursors.Hand;AccessibleRole=AccessibleRole.PushButton;
     }
-    protected override void OnMouseEnter(EventArgs e){over=true;base.OnMouseEnter(e);Invalidate();}
-    protected override void OnMouseLeave(EventArgs e){over=down=false;base.OnMouseLeave(e);Invalidate();}
-    protected override void OnMouseDown(MouseEventArgs e){down=true;base.OnMouseDown(e);Invalidate();}
-    protected override void OnMouseUp(MouseEventArgs e){down=false;base.OnMouseUp(e);Invalidate();}
-    protected override void OnMouseCaptureChanged(EventArgs e){down=false;base.OnMouseCaptureChanged(e);Invalidate();}
     protected override void OnPaint(PaintEventArgs e){
       if(Width<4||Height<4)return;
       var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
@@ -110,31 +136,43 @@ namespace Ava {
         else RibbonInk.Surface(g,Parent.ClientSize,Parent.Height/2f,true);
         g.Restore(background);
       }
-      var box=new RectangleF(1,1,Width-2,Height-2);
-      bool hover=over&&Enabled;
-      bool primary=Part==RibbonPart.Record||Part==RibbonPart.Action||Part==RibbonPart.Language&&Selected;
-      Color ink=primary&&Ui.Contrast?Ui.OnAccent:RibbonInk.Ink;
-      var textBox=ClientRectangle;
+      float hover=feedback.Hover,depth=feedback.Depth;
       float s=Height/40f;
-      if(primary){
-        RibbonInk.Accent(g,box,Part==RibbonPart.Language?Height*.25f:Height/2f,Live,hover,down);
-      }else if(hover||down){
-        using(var path=Ui.Round(box,Part==RibbonPart.Language?Height*.25f:Height/2f))
-        using(var brush=new SolidBrush(Ui.Contrast?Ui.Accent:Color.FromArgb(down?48:24,255,255,255)))g.FillPath(brush,path);
+      float press=Ui.Reduced?0:depth*s;
+      float dx=Math.Min(Width*.04f,2.4f*s)*(Ui.Reduced?0:depth);
+      var box=new RectangleF(1+dx,1+1.6f*press,Width-2-2*dx,Height-2-2.2f*press);
+      Color ink=RibbonInk.Ink;
+      var textBox=ClientRectangle;
+      if(press>.5f)textBox.Y++;
+      if(Part==RibbonPart.Record){
+        if(Live)RibbonInk.Accent(g,box,Height/2f,true,hover,depth);
+        else RibbonInk.Pearl(g,box,Height/2f,hover,depth);
+      }else if(Part==RibbonPart.Action){
+        if(InsertAction||Ui.Contrast){
+          RibbonInk.Accent(g,box,Height/2f,false,hover,depth);
+          ink=Ui.Contrast?Ui.OnAccent:Ui.Paper;
+        }else RibbonInk.Pearl(g,box,Height/2f,hover,depth);
+      }else if(hover>0||depth>0){
+        using(var path=Ui.Round(box,Part==RibbonPart.Language?Height*.4f:Height/2f))
+        using(var brush=new SolidBrush(Ui.Contrast?Ui.Accent:Color.FromArgb((int)(16*hover+20*depth),ink)))g.FillPath(brush,path);
         if(Ui.Contrast)ink=Ui.OnAccent;
       }
-      if(!Enabled&&!primary)ink=RibbonInk.Secondary;
+      if(Part==RibbonPart.Language){
+        if(Ui.Contrast&&Selected)ink=Ui.OnAccent;
+        else if(!Selected)ink=Ui.Muted;
+      }
+      if(!Enabled&&!Ui.Contrast)ink=RibbonInk.Secondary;
       if(Part==RibbonPart.Record){
-        RibbonInk.Microphone(g,box,Live,Cancelling);
+        RibbonInk.Microphone(g,box,Live,Cancelling,glyph.Value);
       }else if(Part==RibbonPart.Brand){
         bool full=Width>Height*1.6f;
-        RibbonInk.Mark(g,new RectangleF(full?5*s:(Width-22*s)/2,9*s,22*s,22*s),ink);
+        RibbonInk.Mark(g,new RectangleF(full?5*s:(Width-22*s)/2,9*s+press,22*s,22*s),Ui.Contrast?ink:Ui.Link);
         if(full)Caption(g,new Rectangle((int)(28*s),0,Width-(int)(28*s),Height),ink,false,true);
       }else if(Part==RibbonPart.Menu){
-        using(var b=new SolidBrush(ink))for(int i=-1;i<=1;i++)g.FillEllipse(b,Width/2f+(i*6.3f-1.6f)*s,Height/2f-1.6f*s,3.2f*s,3.2f*s);
+        using(var b=new SolidBrush(ink))for(int i=-1;i<=1;i++)g.FillEllipse(b,Width/2f+(i*6.3f-1.6f)*s,Height/2f-1.6f*s+press,3.2f*s,3.2f*s);
       }else if(Part==RibbonPart.Copy){
-        var state=g.Save();g.TranslateTransform(Width/2f,Height/2f);g.ScaleTransform(s,s);
-        using(var p=new Pen(Success?RibbonInk.Cyan:ink,1.8f){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round}){
+        var state=g.Save();g.TranslateTransform(Width/2f,Height/2f+press);g.ScaleTransform(s-press*.06f,s-press*.06f);
+        using(var p=new Pen(Success?RibbonInk.Confirm:ink,1.8f){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round}){
           if(Success)g.DrawLines(p,new[]{new Point(-8,0),new Point(-2,6),new Point(9,-6)});
           else{
             using(var rect=Ui.Round(new RectangleF(-3,-3,13,13),3))g.DrawPath(p,rect);
@@ -165,7 +203,7 @@ namespace Ava {
         }
         Caption(g,textBox,ink,rtl,Part!=RibbonPart.Transcript);
       }
-      if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-6,-5),ink,Ui.Contrast?Ui.Paper:Color.Navy);
+      if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-6,-5),ink,Ui.Paper);
     }
   }
 
@@ -202,7 +240,7 @@ namespace Ava {
       if(Width<Bars||Height<4)return;
       var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
       float step=(float)Width/Bars;
-      using(var brush=new LinearGradientBrush(ClientRectangle,Ui.Contrast?Ui.Ink:Color.FromArgb(40,138,255),RibbonInk.Cyan,0f))
+      using(var brush=new LinearGradientBrush(ClientRectangle,Ui.Link,Ui.Contrast?Ui.Ink:Ui.Dark?Color.FromArgb(193,189,251):Color.FromArgb(97,87,177),0f))
       using(var pen=new Pen(brush,Math.Max(2,step*.57f)){StartCap=LineCap.Round,EndCap=LineCap.Round}){
         for(int i=0;i<Bars;i++){
           float h=Math.Max(.15f,(Height-pen.Width-2)*drawn[i]),x=step*(i+.5f);

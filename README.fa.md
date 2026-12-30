@@ -1,13 +1,13 @@
 <p align="center"><img src="assets/app-icon-128.png" width="72" alt=""></p>
 <h1 align="center" dir="rtl">آوا · Ava</h1>
 <p align="center" dir="rtl"><strong>تبدیل گفتار فارسی و انگلیسی به متن، به‌صورت آفلاین در ویندوز</strong><br>
-ویندوز ۱۰ و ۱۱ · نسخهٔ ۶۴ بیتی · <bdi>0.9.0-beta.2</bdi></p>
+ویندوز ۱۰ و ۱۱ · نسخهٔ ۶۴ بیتی · <bdi>0.9.0-beta.3</bdi></p>
 <p align="center" dir="rtl"><a href="README.md" lang="en">English</a> · <a href="docs/SETUP.md">نصب</a> · <a href="docs/beta/TESTING.md">آزمون روی رایانهٔ شما</a> · <a href="docs/BLUE-RIBBON.md">نوار شناور جدید</a></p>
 
 کلیدهای **Ctrl+Space** را بزنید، صحبت کنید و دوباره همان کلیدها را بزنید. آوا می‌تواند متن را در همان کادری که ضبط را شروع کردید وارد کند یا آن را برای بازبینی در یادداشت نگه دارد. زبان گفتار را از نوار شناور با **FA** یا **EN** انتخاب کنید. زبان منوها را هم می‌توانید جداگانه عوض کنید.
 
 <p align="center" dir="rtl">
-  <img src="docs/images/blue-ribbon.png" width="766" alt="نوار شناور آوا با یادداشت فارسی، دکمهٔ کپی و کنترل‌های ضبط">
+  <img src="docs/images/glass-dark.png" width="786" alt="نوار شناور آوا با یادداشت فارسی، دکمهٔ کپی و کنترل‌های ضبط">
   <br><em>برای بازبینی و ویرایش، روی متن بالای نوار کلیک کنید.</em>
 </p>
 
@@ -15,7 +15,7 @@
 
 [دریافت نصب‌کننده](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/AvaSetup.exe) · [تماشای ویدئو](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/Ava-demo.mp4) · [بررسی هش فایل‌ها](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/SHA256SUMS.txt)
 
-این پیوندها به نسخهٔ بتای اول می‌رسند. برای امتحان [نوار شناور جدید](docs/BLUE-RIBBON.md) در بتای دوم، [آوا را از روی کد منبع بسازید](docs/SETUP.md#build-from-source).
+این پیوندها به نسخهٔ بتای اول می‌رسند. برای امتحان [نوار شناور جدید](docs/BLUE-RIBBON.md) در بتای سوم، [آوا را از روی کد منبع بسازید](docs/SETUP.md#build-from-source).
 
 ۱. طبق [راهنمای نصب](docs/SETUP.md) هش فایل `AvaSetup.exe` را بررسی کنید. این نسخه امضای دیجیتال ندارد. آن را با حساب معمولی ویندوز اجرا کنید.
 

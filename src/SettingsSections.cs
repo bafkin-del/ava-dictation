@@ -65,6 +65,7 @@ namespace Ava {
       var a=Screen.FromControl(this).WorkingArea;
       float scale=pages.Width/492f;
       if(Width>a.Width-16||a.Height<485*scale){
+        compactNavigation.Width=Math.Min(compactNavigation.Width,Math.Max(60,a.Width-(int)(100*scale)));
         navigation.Visible=heading.Visible=false;compactNavigation.Visible=true;
         pages.Left=(int)(16*scale);pages.Width=ClientSize.Width-2*pages.Left;
       }
@@ -72,7 +73,7 @@ namespace Ava {
       Location=new Point(a.Left+(a.Width-Width)/2,a.Top+(a.Height-Height)/2);
     }
     private static RadioButton Mode(Control page,string text,bool value,int y,string name=null){
-      return Place(page,new RadioButton{Text=text,Checked=value,AccessibleName=name??text},y,20,440,32);
+      return Place(page,new ModeChoice{Text=text,Checked=value,AccessibleName=name??text},y,20,440,32);
     }
     internal static string DiagnosticReport(string model,bool warm,bool registered,int inputs,out string code){
       bool[] flags;

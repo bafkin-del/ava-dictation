@@ -6,7 +6,7 @@
 
 Use **64-bit Windows 10 or 11**, .NET Framework 4.8 and the [Microsoft Visual C++ x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe). Setup installs Ava for your Windows account. Installing a missing system prerequisite may require an administrator. A dedicated GPU, CUDA and Python are unnecessary.
 
-1. For [0.9.0-beta.1](https://github.com/bafkin-del/ava-dictation/releases/tag/v0.9.0-beta.1), download [AvaSetup.exe](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/AvaSetup.exe) and [SHA256SUMS.txt](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/SHA256SUMS.txt) into the same folder. The source archives are for developers. [Source build instructions](#build-from-source) cover the redesigned beta 2 branch.
+1. For [0.9.0-beta.1](https://github.com/bafkin-del/ava-dictation/releases/tag/v0.9.0-beta.1), download [AvaSetup.exe](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/AvaSetup.exe) and [SHA256SUMS.txt](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/SHA256SUMS.txt) into the same folder. The source archives are for developers. [Source build instructions](#build-from-source) cover the redesigned beta 3 branch.
 2. Open PowerShell in that folder. Compare the entire hash with the line for `AvaSetup.exe`. Stop if they differ or the entry is missing. This beta is **unsigned**. A matching checksum checks file integrity but cannot authenticate a publisher. Respect Windows and organizational security policies.
 
 ```powershell
