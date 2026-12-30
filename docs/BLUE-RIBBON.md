@@ -30,14 +30,7 @@ Drag the bar to move it. Ava remembers the position of the bar and the mini micr
 
 ## Beta 3 verification
 
-| Local check | Passed |
-| --- | ---: |
-| Interface, including 44 floating bar and dialog checks | 167 |
-| Core | 21 |
-| Performance | 7 |
-| Packaged installer and installed CPU smoke tests | 4 |
-
-The UI tests cover rapid reversal, reduced motion, theme changes, closing without saving, keyboard feedback and both reading directions. The installer check used a local model cache. The installed Small model decoded public English speech. The preview video uses rendered controls, sample text and simulated input. This build has no new accuracy measurement.
+See the [Windows test report](BETA-3-VERIFICATION.md) for CPU timings, installation and upgrade checks, test scope and limitations. The demo uses sample text and simulated input.
 
 ## Previous beta 2 results
 

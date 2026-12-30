@@ -9,7 +9,10 @@ namespace Ava {
     private readonly Timer copiedTimer=new Timer{Interval=1500};
     private SmoothEdges frame;
     internal bool RibbonMode {get;private set;}
-    protected override bool ShowWithoutActivation {get{return RibbonMode;}}
+    // Slow recognition may finish while the user is already typing elsewhere.
+    // The full automatic review must be as passive as the one-line strip.
+    internal bool AutomaticReview {get;set;}
+    protected override bool ShowWithoutActivation {get{return RibbonMode||AutomaticReview;}}
     // Form.TopMost calls SetWindowPos while the handle is being created,
     // before ShowWithoutActivation can protect the captured destination.
     protected override CreateParams CreateParams{

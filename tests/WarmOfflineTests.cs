@@ -27,6 +27,13 @@ namespace Ava {
       var settings=Application.OpenForms.OfType<SettingsDialog>().Single();
       settings.Fields<CheckBox>().Single(control=>control.AccessibleName=="Keep offline model warm").Checked=enabled;
       ((Button)settings.AcceptButton).PerformClick();await Task.Delay(150);
+      ReleaseTestShortcuts(floating);
+    }
+    private static void ReleaseTestShortcuts(FloatingForm floating){
+      // Long-running tests invoke commands directly. Global shortcuts are
+      // tested in SelfTest and should remain available to other applications.
+      if(!Native.IsolatedTest)return;
+      Native.UnregisterHotKey(floating.Handle,1);Native.UnregisterHotKey(floating.Handle,2);
     }
     private static void Gpu(string label){
       var info=new ProcessStartInfo{FileName=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),"nvidia-smi.exe"),Arguments="--query-gpu=memory.used --format=csv,noheader,nounits",UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true};
@@ -34,6 +41,8 @@ namespace Ava {
       using(var process=Process.Start(info)){string value=process.StandardOutput.ReadToEnd().Trim();process.WaitForExit();Log("METRIC: "+label+" device GPU MiB="+value);}
     }
     private static void Capture(Form form,string report,string name){
+      // A non-input desktop cannot use screen capture. Screenshots are covered by the UI suite.
+      if(Native.IsolatedTest)return;
       form.Refresh();Application.DoEvents();Native.DwmFlush();Native.Rect bounds;Native.GetWindowRect(form.Handle,out bounds);
       using(var image=new Bitmap(bounds.Right-bounds.Left,bounds.Bottom-bounds.Top)){
         using(var graphics=Graphics.FromImage(image))graphics.CopyFromScreen(bounds.Left,bounds.Top,0,0,image.Size);
@@ -80,7 +89,18 @@ namespace Ava {
       Log("PASS: loopback-only listener, no default public root/inference route.");
       string prefs=Path.Combine(Path.GetDirectoryName(report),"isolated-warm-preferences");var store=new LocalStore(prefs);store.SavePreferences(new LocalPreferences{KeepOfflineWarm=true});
       using(var floating=new FloatingForm(true,new Transcriber(new OfflineRejectNetwork()),new SpeechSettings(),store,new OfflineSampleCapture{Audio=fa})){
-        floating.Show();await TestDesktop.Focus(host,box);
+        floating.Show();ReleaseTestShortcuts(floating);await TestDesktop.Focus(host,box);
+        if(Native.IsolatedTest){
+          var original=Native.Capture();
+          using(var other=new IsolatedDestination{Top=8,Width=100}){
+            host.Controls.Add(other);other.BringToFront();other.Focus();
+            Require(other.Focused&&original.Focus==box.Handle&&original.Editable&&
+              !await Native.Paste("stale",original)&&box.TextLength==0&&other.TextLength==0,
+              "Warm test allowed a write after switching fields.");
+          }
+          await TestDesktop.Focus(host,box);
+          Log("PASS: changing fields on the test desktop rejects a stale insertion into either field.");
+        }
         for(int pass=0;pass<3;pass++){
           if(pass>0)await TestDesktop.Focus(host,box);
           Require(box.TextLength==0,"Warm test requires an empty field.");
@@ -95,7 +115,7 @@ namespace Ava {
           box.TextChanged-=count;
           Require(floating.State==DictationState.Inserted&&box.Text==floating.LastText&&box.Text.Length>0&&(!Native.IsolatedTest||changes==1),
             "Warm insert "+pass+" state="+floating.State+" correctField="+Native.Matches(destination)+" focused="+box.Focused+
-            " modifiersReleased="+Shortcuts.ModifiersDown(0)+" changes="+changes+" expectedChars="+floating.LastText.Length+" actualChars="+box.Text.Length);
+            " modifiersReleased="+Shortcuts.ModifiersDown(0)+" detail="+RegressionTests.Get(floating,"detail")+" worker="+WarmOffline.WorkerId+" changes="+changes+" expectedChars="+floating.LastText.Length+" actualChars="+box.Text.Length);
           Require(WarmOffline.WorkerId==id,"Warm worker unexpectedly replaced between inserts.");
         }
         Log("PASS: three consecutive warm results each reached only the selected textbox exactly once.");
@@ -171,7 +191,16 @@ namespace Ava {
       }
       if((args.Length!=3&&(args.Length!=4||args[3]!="--beta"))||(args[2]!="--isolated"&&args[2]!="--desktop"))throw new ArgumentException("Expected --isolated or --desktop.");
       Native.IsolatedTest=args[2]=="--isolated";
+#if AVA_WARM_FIXTURE
+      if(Native.IsolatedTest){
+        Log("MODE: private test desktop, isolated field transport");
+        PrivateTestDesktop.Run(()=>RunUi(args));return;
+      }
+#endif
       Log(Native.IsolatedTest?"MODE: isolated field transport":"MODE: desktop clipboard");
+      RunUi(args);
+    }
+    private static void RunUi(string[] args){
       Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
       Native.SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
       var host=new Form{Text="Ava public-sample warm-worker verification",ClientSize=new Size(680,260),StartPosition=FormStartPosition.CenterScreen};

@@ -17,7 +17,15 @@ namespace Ava {
   internal static class Native {
     [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
     [DllImport("dwmapi.dll")] internal static extern int DwmFlush();
+#if AVA_WARM_FIXTURE
+    // A non-input test desktop has no system foreground window. Consult its own
+    // UI thread instead. All real control, focus, editability and target checks run.
+    [DllImport("user32.dll")] private static extern IntPtr GetActiveWindow();
+    [DllImport("user32.dll",EntryPoint="GetForegroundWindow")] private static extern IntPtr SystemForegroundWindow();
+    internal static IntPtr GetForegroundWindow(){return IsolatedTest?GetActiveWindow():SystemForegroundWindow();}
+#else
     [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
+#endif
     [DllImport("user32.dll")] internal static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
     [DllImport("user32.dll")] internal static extern bool GetGUIThreadInfo(uint thread, ref GuiInfo info);
     [DllImport("user32.dll")] internal static extern bool IsWindow(IntPtr window);

@@ -1,12 +1,12 @@
 # Publishing the Windows beta · انتشار نسخهٔ بتا
 
-Release target **v0.9.0-beta.1** · **Windows x64** · **GitHub prerelease**
+Release target **v0.9.0-beta.3** · **Windows x64** · **GitHub prerelease**
 
 ## Prepare the candidate
 
 1. Match the app, installer, English and Persian READMEs and release notes to the same version. Review the intended commit and file list. Check the source archive for secrets, local paths, private data and accidental binaries.
 2. Keep the runtime, trained weights, datasets, recordings, keys, settings, recovery data and test output outside the source tree. Include [LICENSE](../LICENSE), [third-party notices](../THIRD-PARTY.md), dependency notices and any applicable artwork terms.
-3. Build from the reviewed checkout. Run the [release checks](RELEASE-CHECKS.md). Record the actual platform, CPU installer path, models, skipped tests, failures and reruns in [beta verification](BETA-VERIFICATION.md). Distinguish recorded public speech from microphone testing and simulated providers from live cloud calls.
+3. Build from the reviewed checkout. Run the [release checks](RELEASE-CHECKS.md). Record the actual platform, CPU installer path, models, skipped tests, failures and reruns in [beta verification](BETA-3-VERIFICATION.md). Distinguish recorded public speech from microphone testing and simulated providers from live cloud calls.
 4. Review the demo for personal details, keys, paths, unrelated windows and private speech. Confirm the settings and actions shown are available in the described configuration.
 
 ## Package the assets
@@ -28,7 +28,7 @@ If a binary or video changes, repeat the affected checks and regenerate the hash
 
 ## Review a draft release
 
-- Target the reviewed commit with tag `v0.9.0-beta.1`. Mark the draft as a prerelease. Confirm repository visibility and the intended audience before publishing.
+- Target the reviewed commit with tag `v0.9.0-beta.3`. Mark the draft as a prerelease. Confirm repository visibility and the intended audience before publishing.
 - Attach **AvaSetup.exe**, **Ava-demo.mp4** and **SHA256SUMS.txt**. Keep the automatic source archives separate from the installer instructions.
 - Explain the unsigned installer, prerequisites, model download sizes, offline cache, optional components, privacy and limitations in English and Persian. Link [setup](SETUP.md), [testing](beta/TESTING.md) and [benchmark methods](beta/BENCHMARKS.md).
 - Once published, verify the release links in both READMEs, download the assets, compare hashes and check that the video plays and the installer starts on the target platform. Report problems against the precise version and asset.

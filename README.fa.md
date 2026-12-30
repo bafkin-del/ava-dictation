@@ -11,11 +11,11 @@
   <br><em>برای بازبینی و ویرایش، روی متن بالای نوار کلیک کنید.</em>
 </p>
 
-## دریافت نسخهٔ آزمایشی ویندوز · 0.9.0-beta.1
+## دریافت نسخهٔ آزمایشی ویندوز · 0.9.0-beta.3
 
-[دریافت نصب‌کننده](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/AvaSetup.exe) · [تماشای ویدئو](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/Ava-demo.mp4) · [بررسی هش فایل‌ها](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/SHA256SUMS.txt)
+[دریافت نصب‌کننده](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.3/AvaSetup.exe) · [تماشای ویدئو](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.3/Ava-demo.mp4) · [بررسی هش فایل‌ها](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.3/SHA256SUMS.txt)
 
-این پیوندها به نسخهٔ بتای اول می‌رسند. برای امتحان [نوار شناور جدید](docs/BLUE-RIBBON.md) در بتای سوم، [آوا را از روی کد منبع بسازید](docs/SETUP.md#build-from-source).
+برای آشنایی با [نوار شناور جدید](docs/BLUE-RIBBON.md) و اصلاحات مربوط به درج متن، [یادداشت‌های انتشار](docs/beta/RELEASE-NOTES.md) را بخوانید.
 
 ۱. طبق [راهنمای نصب](docs/SETUP.md) هش فایل `AvaSetup.exe` را بررسی کنید. این نسخه امضای دیجیتال ندارد. آن را با حساب معمولی ویندوز اجرا کنید.
 
@@ -48,7 +48,7 @@
 
 ## دقت تشخیص روی نمونه‌های عمومی
 
-این نتایج از آزمون‌های پیشین مدل‌هایی به دست آمده که در نصب‌کننده قابل انتخاب‌اند. [گزارش آزمون نسخهٔ بتا](docs/BETA-VERIFICATION.md) به نصب‌کنندهٔ فعلی و سخت‌افزار آزمایش‌شده می‌پردازد.
+این نتایج از آزمون‌های پیشین مدل‌هایی به دست آمده که در نصب‌کننده قابل انتخاب‌اند. [گزارش آزمون نسخهٔ بتا](docs/BETA-3-VERIFICATION.md) به نصب‌کنندهٔ فعلی و سخت‌افزار آزمایش‌شده می‌پردازد.
 
 | نمونهٔ گفتار | مدل | تعداد قطعه | دقت واژه‌ها |
 |---|---|---:|---:|

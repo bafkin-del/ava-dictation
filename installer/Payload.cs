@@ -59,15 +59,24 @@ namespace AvaSetup {
             }
         }
 
-        internal static void CopyVerified(Package item, Stream input, Stream output, CancellationToken token, Action<int> progress) {
+        internal static void CopyVerified(Package item, Stream input, Stream output, CancellationToken token, Action<int> progress, bool network = false) {
             byte[] buffer = new byte[131072];
             long total = 0;
             int last = -1;
             using (var sha = SHA256.Create()) {
                 for (;;) {
                     token.ThrowIfCancellationRequested();
-                    int bytes = input.Read(buffer, 0, buffer.Length);
-                    if (bytes == 0) break;
+                    int bytes;
+                    try { bytes = input.Read(buffer, 0, buffer.Length); }
+                    catch (IOException e) {
+                        if (!network) throw;
+                        throw new WebException("The download was interrupted.", e, WebExceptionStatus.ReceiveFailure, null);
+                    }
+                    if (bytes == 0) {
+                        if (network && total < item.Size)
+                            throw new WebException("The download ended early.", WebExceptionStatus.ReceiveFailure);
+                        break;
+                    }
                     total += bytes;
                     if (total > item.Size) throw Invalid(item);
                     sha.TransformBlock(buffer, 0, bytes, buffer, 0);
@@ -92,6 +101,36 @@ namespace AvaSetup {
                 return;
             }
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            RetryDownload(output, token, () => Download(item, output, token, progress));
+        }
+
+        // Every attempt uses a fresh hash and restarts the temporary file at byte zero.
+        internal static void RetryDownload(Stream output, CancellationToken token, Action attempt) {
+            for (int tries = 1; ; tries++) {
+                token.ThrowIfCancellationRequested();
+                try { attempt(); return; }
+                catch (WebException e) {
+                    if (e.Response != null) e.Response.Close();
+                    token.ThrowIfCancellationRequested();
+                    if (tries >= 3) throw;
+                    switch (e.Status) {
+                        case WebExceptionStatus.ReceiveFailure:
+                        case WebExceptionStatus.ConnectionClosed:
+                        case WebExceptionStatus.KeepAliveFailure:
+                        case WebExceptionStatus.SendFailure:
+                        case WebExceptionStatus.ConnectFailure:
+                        case WebExceptionStatus.Timeout:
+                            break;
+                        default: throw;
+                    }
+                    output.SetLength(0);
+                    output.Position = 0;
+                    if (token.WaitHandle.WaitOne(500 * tries)) token.ThrowIfCancellationRequested();
+                }
+            }
+        }
+
+        static void Download(Package item, Stream output, CancellationToken token, Action<int> progress) {
             Uri url = new Uri(item.Url);
             for (int step = 0; step < 8; step++) {
                 token.ThrowIfCancellationRequested();
@@ -108,7 +147,7 @@ namespace AvaSetup {
                         continue;
                     }
                     if (response.StatusCode != HttpStatusCode.OK) throw Invalid(item);
-                    using (var source = response.GetResponseStream()) CopyVerified(item, source, output, token, progress);
+                    using (var source = response.GetResponseStream()) CopyVerified(item, source, output, token, progress, true);
                     return;
                 }
             }

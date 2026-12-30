@@ -1,8 +1,8 @@
 # Recognition on public speech
 
-[English overview](../../README.md) · [راهنمای فارسی](../../README.fa.md) · [Beta verification](../BETA-VERIFICATION.md) · [Try your hardware](TESTING.md)
+[English overview](../../README.md) · [راهنمای فارسی](../../README.fa.md) · [Beta verification](../BETA-3-VERIFICATION.md) · [Try your hardware](TESTING.md)
 
-The tables summarize **earlier offline tests on recorded audio**. They measure automatic word recognition before any human correction. The beta installer uses a CPU build of whisper.cpp. The earlier Whisper runs used a GPU-equipped system. For this release’s device checks, see [beta verification](../BETA-VERIFICATION.md).
+The tables summarize **earlier offline tests on recorded audio**. They measure automatic word recognition before any human correction. The beta installer uses a CPU build of whisper.cpp. The earlier Whisper runs used a GPU-equipped system. For this release’s device checks, see [beta verification](../BETA-3-VERIFICATION.md).
 
 ## Models available through Setup
 
@@ -61,7 +61,7 @@ The scores omit personal speech, live drafts, manually accepted suggestions and 
 
 ## دقت تشخیص گفتار
 
-جدول اول نتیجهٔ آزمون‌های پیشین مدل‌هایی است که با نصب‌کننده می‌گیرید. در این آزمون‌ها از فایل صوتی عمومی و رایانهٔ مجهز به کارت گرافیک استفاده شده است. برای بررسی اجرای نسخهٔ فعلی روی پردازندهٔ اصلی، [گزارش آزمون بتا](../BETA-VERIFICATION.md) را ببینید.
+جدول اول نتیجهٔ آزمون‌های پیشین مدل‌هایی است که با نصب‌کننده می‌گیرید. در این آزمون‌ها از فایل صوتی عمومی و رایانهٔ مجهز به کارت گرافیک استفاده شده است. برای بررسی اجرای نسخهٔ فعلی روی پردازندهٔ اصلی، [گزارش آزمون بتا](../BETA-3-VERIFICATION.md) را ببینید.
 
 در گفتار دوزبانه، افزودن مثال به مدل Givia روی همان ۲۴۸ قطعه دقت را از ۶۹٫۸۰٪ به ۷۲٫۷۸٪ رساند. اگر متن مرجع با خط لاتین نوشته شده باشد، ثبت تلفظ انگلیسی با خط فارسی هم خطا به حساب می‌آید. اعداد ۹۵٫۰۴٪ برای فارسی و ۸۸٫۵۳٪ برای گفتار دوزبانه به مدل‌های پژوهشی جداگانهٔ جدول دوم مربوط‌اند. فایل‌های این مدل‌ها در نصب‌کننده نیستند.
 

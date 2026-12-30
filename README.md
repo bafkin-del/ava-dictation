@@ -11,11 +11,11 @@ Press **Ctrl+Space**, speak, then press it again. Ava can type into the field wh
   <br><em>Click the text above the bar to review and edit the note.</em>
 </p>
 
-## Get the Windows beta · 0.9.0-beta.1
+## Get the Windows beta · 0.9.0-beta.3
 
-[**AvaSetup.exe**](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/AvaSetup.exe) · [Watch the demo (MP4)](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/Ava-demo.mp4) · [Check SHA-256](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/SHA256SUMS.txt)
+[**AvaSetup.exe**](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.3/AvaSetup.exe) · [Watch the demo (MP4)](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.3/Ava-demo.mp4) · [Check SHA-256](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.3/SHA256SUMS.txt)
 
-These downloads are for the first public beta. To try the [new floating bar](docs/BLUE-RIBBON.md) in beta 3, [build this branch from source](docs/SETUP.md#build-from-source).
+See the [release notes](docs/beta/RELEASE-NOTES.md) for the [floating bar](docs/BLUE-RIBBON.md), focus protection and upgrade instructions.
 
 1. Verify the installer using the [setup guide](docs/SETUP.md). The beta is unsigned. Run it from your usual Windows account.
 2. Keep **Large Turbo** selected for Persian and English. Choose **Small** for a lighter download or add **Givia** for Persian. Setup downloads the CPU engine and selected models once. A [local cache](docs/SETUP.md#install-from-a-local-cache) also works.
@@ -45,7 +45,7 @@ For recurring terms like **GitHub** and **Docker**, open **Alt+M → Speech tool
 
 ## Recognition on public samples
 
-These are earlier automatic recognition tests with models available in Setup. The [beta verification report](docs/BETA-VERIFICATION.md) covers the current installer and hardware checks separately.
+These are earlier automatic recognition tests with models available in Setup. The [beta verification report](docs/BETA-3-VERIFICATION.md) covers the current installer and hardware checks separately.
 
 | Speech sample | Model | Clips | Word accuracy |
 |---|---|---:|---:|

@@ -13,6 +13,7 @@ $entry = if ($Wording) { 'Ava.WordingTests' } elseif ($Speech) {'Ava.SpeechTests
 $sources = @((Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.cs').FullName)
 $sources += @((Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs').FullName)
 $references = @('/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Net.Http.dll', '/r:System.Web.Extensions.dll', '/r:System.Security.dll', ('/r:' + $env:WINDIR + '\Microsoft.NET\Framework64\v4.0.30319\WPF\UIAutomationClient.dll'), ('/r:' + $env:WINDIR + '\Microsoft.NET\Framework64\v4.0.30319\WPF\UIAutomationTypes.dll'))
+if ($Warm -and $Isolated) { $references += '/define:AVA_WARM_FIXTURE' }
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /optimize+ /warnaserror+ ('/main:' + $entry) ('/out:' + $output) $references $sources
 if ($LASTEXITCODE -ne 0) { throw 'Regression test compilation failed.' }
 $oldTemp = $env:TEMP

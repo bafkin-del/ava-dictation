@@ -1,12 +1,12 @@
 # Windows setup · راه‌اندازی ویندوز
 
-[Overview](../README.md) · [فارسی](../README.fa.md) · [Try your hardware](beta/TESTING.md) · [Beta checks](BETA-VERIFICATION.md)
+[Overview](../README.md) · [فارسی](../README.fa.md) · [Try your hardware](beta/TESTING.md) · [Beta checks](BETA-3-VERIFICATION.md)
 
 ## Install Ava
 
 Use **64-bit Windows 10 or 11**, .NET Framework 4.8 and the [Microsoft Visual C++ x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe). Setup installs Ava for your Windows account. Installing a missing system prerequisite may require an administrator. A dedicated GPU, CUDA and Python are unnecessary.
 
-1. For [0.9.0-beta.1](https://github.com/bafkin-del/ava-dictation/releases/tag/v0.9.0-beta.1), download [AvaSetup.exe](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/AvaSetup.exe) and [SHA256SUMS.txt](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.1/SHA256SUMS.txt) into the same folder. The source archives are for developers. [Source build instructions](#build-from-source) cover the redesigned beta 3 branch.
+1. For [0.9.0-beta.3](https://github.com/bafkin-del/ava-dictation/releases/tag/v0.9.0-beta.3), download [AvaSetup.exe](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.3/AvaSetup.exe) and [SHA256SUMS.txt](https://github.com/bafkin-del/ava-dictation/releases/download/v0.9.0-beta.3/SHA256SUMS.txt) into the same folder. The source archives are for developers. [Source build instructions](#build-from-source) are available for developers.
 2. Open PowerShell in that folder. Compare the entire hash with the line for `AvaSetup.exe`. Stop if they differ or the entry is missing. This beta is **unsigned**. A matching checksum checks file integrity but cannot authenticate a publisher. Respect Windows and organizational security policies.
 
 ```powershell
@@ -14,7 +14,7 @@ Get-FileHash .\AvaSetup.exe -Algorithm SHA256
 Select-String -Path .\SHA256SUMS.txt -SimpleMatch 'AvaSetup.exe'
 ```
 
-3. Run **AvaSetup.exe** as your regular user. It contains Ava and the license notices. It downloads the CPU engine from GitHub and your models from Hugging Face, or reads a [local cache](#install-from-a-local-cache). Setup checks file lengths and SHA-256 digests before installation.
+3. Run **AvaSetup.exe** as your regular user. It contains Ava and the license notices. It downloads the CPU engine from GitHub and your models from Hugging Face, or reads a [local cache](#install-from-a-local-cache). Setup checks file lengths and SHA-256 digests before installation. If a transfer is interrupted, Setup tries up to two more times. If that fails, use the local cache instructions below. A checksum mismatch stops installation.
 4. Select **Large Turbo**, **Small** or both, then add **Givia Persian** if you want it. Choose **Install Ava**. Allow space for the installed files and, when updating, a fresh copy of the models. The engine ZIP is about 9 MB in addition to the model downloads.
 5. Select **Open Ava** or open **Ava Dictation** from Start. If the shortcut is unavailable, launch `%LOCALAPPDATA%\Programs\Ava Dictation\Ava.exe`. Choose a model, a dictation language and a shortcut. On first launch Ava selects an available model if the preferred one is missing. **Try a sample** opens an editable practice note without recording. **Test microphone** checks the input level.
 
@@ -101,7 +101,7 @@ The app also recognizes manually provisioned speech packs. Conversation, Bilingu
 
 ویندوز ۱۰ یا ۱۱ با معماری x64، چارچوب ‎.NET Framework 4.8 و بستهٔ Visual C++ نسخهٔ x64 لازم است. فایل نصب آوا برای حساب فعلی اجرا می‌شود. نصب پیش‌نیازهای ویندوز ممکن است به دسترسی مدیر نیاز داشته باشد.
 
-۱. برای [نسخهٔ بتای اول](https://github.com/bafkin-del/ava-dictation/releases/tag/v0.9.0-beta.1)، فایل‌های `AvaSetup.exe` و `SHA256SUMS.txt` را بگیرید. دو فرمان بخش اول را در همان پوشه اجرا کنید. همهٔ نویسه‌های هش نصب‌کننده باید با سطر مربوط به آن یکسان باشند. اگر سطر را پیدا نکردید یا هش‌ها متفاوت بودند، نصب را ادامه ندهید. نسخهٔ بتا امضای دیجیتال ندارد.
+۱. برای [نسخهٔ بتای سوم](https://github.com/bafkin-del/ava-dictation/releases/tag/v0.9.0-beta.3)، فایل‌های `AvaSetup.exe` و `SHA256SUMS.txt` را بگیرید. دو فرمان بخش اول را در همان پوشه اجرا کنید. همهٔ نویسه‌های هش نصب‌کننده باید با سطر مربوط به آن یکسان باشند. اگر سطر را پیدا نکردید یا هش‌ها متفاوت بودند، نصب را ادامه ندهید. نسخهٔ بتا امضای دیجیتال ندارد.
 
 ۲. نصب‌کننده را با حساب معمولی اجرا کنید. برای فارسی و انگلیسی مدل **Large Turbo** را نگه دارید یا اگر مدل کم‌حجم‌تری می‌خواهید **Small** را انتخاب کنید. **Givia** را برای فارسی کنار یکی از این دو مدل نصب کنید. وقتی در حالت «Persian Turbo» زبان را به انگلیسی تغییر می‌دهید، آوا از Large Turbo استفاده می‌کند و اگر این مدل نصب نباشد از Small کمک می‌گیرد.
 

@@ -226,7 +226,7 @@ namespace Ava {
     }
     private void EndAuto(bool showResult){
       DropDraft();auto.Stop();recording=false;recorder.Dispose();
-      if(showResult){SetState(autoResult,autoDetail);if(autoNotes){autoNotes=false;OpenPreview(target,audioSession==null&&audioMatchesNote&&!RequiresFullReview());}}
+      if(showResult){SetState(autoResult,autoDetail);if(autoNotes){autoNotes=false;PresentPreview(target,audioSession==null&&audioMatchesNote&&!RequiresFullReview(),true);}}
     }
     protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);PaintRibbon(e.Graphics);}
     protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);Ui.Shape(this,Height/2f);if(primary!=null)PositionToolbar();}
@@ -283,6 +283,9 @@ namespace Ava {
       OpenPreview(previewTarget,quick);
     }
     private void OpenPreview(Target destination,bool quick=false){
+      PresentPreview(destination,quick,false);
+    }
+    private void PresentPreview(Target destination,bool quick,bool automatic){
       if(preview!=null||recording||auto.Active||busy||dialogOpen||closing)return;previewTarget=destination;
       if(collapsed!=null&&!collapsed.IsDisposed){preview=collapsed;collapsed=null;}
       else{
@@ -306,9 +309,11 @@ namespace Ava {
         };
         preview.FormClosed+=(s,e)=>{if(collapsed==editor)collapsed=null;if(preview==editor){preview=null;Expanded(false);}};
       }
+      preview.AutomaticReview=automatic;
       preview.SetRibbon(quick&&!miniUi&&!RequiresFullReview()&&!compareSpeech&&!recoveryFailed&&State==DictationState.Ready,Width);
       preview.SetRecording(audio!=null,audioEnglish,audioSession!=null);
-      if(!QaMode&&destination.Window!=IntPtr.Zero&&Native.GetForegroundWindow()!=Handle&&!Native.Matches(destination))previewTarget=new Target();
+      if(destination.Window!=IntPtr.Zero&&(automatic||!QaMode&&Native.GetForegroundWindow()!=Handle)&&!Native.Matches(destination))
+        previewTarget=new Target();
       preview.SetDestination(Native.DestinationName(previewTarget,QaMode),Shortcuts.Format(insertShortcut));
       PositionPreview();preview.SetMessage(VisibleMessage(),State==DictationState.Error||State==DictationState.Setup);
       UpdateRecovery();preview.Show(this);preview.ResumeNote();PositionPreview();Expanded(true);
@@ -492,7 +497,7 @@ namespace Ava {
         else if(!closing)SetState(State,detail);
         cancellation.Dispose();cancellation=null;
         if(exitPending)BeginInvoke(new Action(()=>Close()));
-        else if((openNotes||autoNotes)&&!auto.Active&&!closing){autoNotes=false;OpenPreview(target,audioSession==null&&audioMatchesNote&&!RequiresFullReview());}
+        else if((openNotes||autoNotes)&&!auto.Active&&!closing){autoNotes=false;PresentPreview(target,audioSession==null&&audioMatchesNote&&!RequiresFullReview(),true);}
       }
     }
     private string KnownVocabulary(){return vocabulary+" "+(medicalEnglish?MedicalTerms.KnownWords()+" "+Abbreviations.KnownWords():"")+" "+CustomGlossary.KnownWords(customGlossary);}

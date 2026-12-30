@@ -73,6 +73,38 @@ namespace Ava {
         app.Close();
       }
     }
+    // Control completion explicitly. The assertion must not depend on inference speed.
+    private sealed class DelayedResponse:HttpMessageHandler {
+      internal readonly TaskCompletionSource<HttpResponseMessage> Result=new TaskCompletionSource<HttpResponseMessage>();
+      protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token){
+        return Result.Task;
+      }
+    }
+    private static async Task TestDelayedReview(Form host,TextBox original){
+      var handler=new DelayedResponse();
+      using(var app=new FloatingForm(true,new Transcriber(handler),null,null,new RegressionCapture()))
+      using(var other=new IsolatedDestination{Top=4,Width=155}){
+        host.Controls.Add(other);other.BringToFront();app.Show();
+        await TestDesktop.Focus(host,original);
+        await app.Toggle();
+        var pending=app.Toggle();
+        Require(app.IsBusy,"Delayed test must be transcribing.");
+        other.Focus();
+        Require(other.Focused,"Could not select the second field.");
+        string note=String.Join(" ",Enumerable.Repeat("Sample meeting notes",14));
+        handler.Result.SetResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK){
+          Content=new StringContent("{\"text\":\""+note+"\"}")
+        });
+        await Complete(app,pending);await Task.Delay(150);
+        Require(app.State==DictationState.Ready&&app.Preview!=null&&!app.Preview.RibbonMode&&app.LastText.Length>180,
+          "The delayed transcript did not open for full review.");
+        Require(other.Focused&&Native.GetForegroundWindow()==host.Handle&&other.TextLength==0&&original.TextLength==0,
+          "A delayed full note took keyboard focus or inserted text after the destination changed.");
+        Require(!await app.InsertPreview()&&other.TextLength==0&&original.TextLength==0,"A stale destination remained attached.");
+        app.Close();
+      }
+      Log("PASS: delayed full review preserves the new focus, discards the stale target and keeps the note.");
+    }
     private static bool EngineStillRunning() {
       // A different installation may legitimately be transcribing at the same time.
       foreach(var process in Process.GetProcessesByName("whisper-cli")){
@@ -110,7 +142,7 @@ namespace Ava {
       host.Controls.Add(box);
       host.Shown += async (sender, eventArgs) => {
         try {
-          if(Native.IsolatedTest){await WindowsFields.Check(host,Log);await TestRibbon(host,box);}
+          if(Native.IsolatedTest){await WindowsFields.Check(host,Log);await TestRibbon(host,box);await TestDelayedReview(host,box);}
           var handler = new OfflineRejectNetwork();
           var capture = new OfflineSampleCapture { Audio = File.ReadAllBytes(Path.Combine(samples,"persian-english.mp3")) };
           string[] before = Directory.GetDirectories(Path.GetTempPath(),"Ava-*");

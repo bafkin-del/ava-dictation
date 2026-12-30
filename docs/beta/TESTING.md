@@ -1,6 +1,6 @@
 # Try Ava on your PC · آزمون آوا روی رایانهٔ شما
 
-[Install the beta](../SETUP.md) · [Existing checks](../BETA-VERIFICATION.md) · [Known issues](../../README.md#privacy-and-known-issues) · [Report an issue](https://github.com/bafkin-del/ava-dictation/issues/new?template=bug-report.md)
+[Install the beta](../SETUP.md) · [Existing checks](../BETA-3-VERIFICATION.md) · [Known issues](../../README.md#privacy-and-known-issues) · [Report an issue](https://github.com/bafkin-del/ava-dictation/issues/new?template=bug-report.md)
 
 A short recording in your own voice helps test recognition, shortcuts and insertion on hardware other than the development PC. **Use fictional text. Keep your recordings on your PC.** Reports in English or Persian are welcome.
 

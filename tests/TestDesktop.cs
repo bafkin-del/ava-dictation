@@ -22,7 +22,7 @@ namespace Ava {
     // Synthetic Alt is only used by test fixtures; production never does this.
     internal static async Task Focus(Form host,TextBox box){
       host.Activate();box.Focus();box.Clear();await Task.Delay(150);
-      if(Native.GetForegroundWindow()!=host.Handle){
+      if(!Native.IsolatedTest&&Native.GetForegroundWindow()!=host.Handle){
         var keys=new[]{Native.Key(0x12,false),Native.Key(0x12,true)};
         Native.SendInput((uint)keys.Length,keys,Marshal.SizeOf(typeof(Native.Input)));
         Native.SetForegroundWindow(host.Handle);host.Activate();box.Focus();await Task.Delay(150);

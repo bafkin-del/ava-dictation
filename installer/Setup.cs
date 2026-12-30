@@ -115,6 +115,20 @@ namespace AvaSetup {
             };
         }
 
+        protected override void OnShown(EventArgs e) {
+            base.OnShown(e);
+            FitWorkArea(Screen.FromControl(this).WorkingArea);
+        }
+
+        internal void FitWorkArea(Rectangle area) {
+            if (Width <= area.Width && Height <= area.Height) return;
+            var content = ClientSize;
+            AutoScroll = true;
+            AutoScrollMinSize = content;
+            Size = new Size(Math.Min(Width, area.Width), Math.Min(Height, area.Height));
+            Location = new Point(area.Left + (area.Width - Width) / 2, area.Top + (area.Height - Height) / 2);
+        }
+
         T Add<T>(T control, int x, int y, int width, int height) where T : Control {
             control.Bounds = new Rectangle(x, y, width, height);
             Controls.Add(control);

@@ -1,6 +1,6 @@
 # Windows beta checks · آزمون‌های نسخهٔ بتا
 
-For **0.9.0-beta.1**, see [the verification report](BETA-VERIFICATION.md) for what actually ran. This page explains how to repeat the checks. Testers using the installer can start with the [five-minute hardware test](beta/TESTING.md).
+For **0.9.0-beta.3**, see [the verification report](BETA-3-VERIFICATION.md). The [first public beta](BETA-VERIFICATION.md) has a separate report. This page explains how to repeat the checks. Testers using the installer can start with the [five-minute hardware test](beta/TESTING.md).
 
 ## Build and core behavior
 
@@ -48,7 +48,7 @@ $samples = Join-Path $HOME 'Downloads\AvaSamples'
 .\tests\run.ps1 -Interaction -SamplesDirectory $samples
 ```
 
-The isolated Offline and Warm suites use their own test fields. To prevent accidental typing in slow CPU tests, their dedicated input ignores interactive keystrokes, clipboard commands and IME input. The test transport replaces only the final paste operation with local selection replacement. Tests still verify the destination identity, editability and exact final text. Omitting `-Isolated` exercises desktop paste and replaces the clipboard. The Warm suite includes a real idle timeout. Use the -Beta switch for the CPU package with Large Turbo and Small. Omit -Beta to also exercise the Bilingual and Conversation research weights in a development copy. Interaction measures the capture response, time to review and editing with recorded samples. A physical microphone and real provider requests need separate checks. The `-Speech` and `-Wording` development suites depend on additional components outside Setup.
+The isolated Offline and Warm suites use their own test fields. Run desktop suites one at a time because they use global hotkeys. The Offline suite checks actual Windows foreground changes. Warm with -Isolated uses a private, non-input Windows desktop on a dedicated thread. Only this test build uses the thread’s active window in place of the system foreground window. It cannot change the user’s desktop. To prevent accidental typing in slow CPU tests, their dedicated input ignores interactive keystrokes, clipboard commands and IME input. The isolated paste transport writes the selected text directly to the test control after validating the destination. Tests still verify the destination identity, editability and exact final text. Omitting `-Isolated` exercises desktop paste and replaces the clipboard. The Warm suite includes a real idle timeout. Use the -Beta switch for the CPU package with Large Turbo and Small. Omit -Beta to also exercise the Bilingual and Conversation research weights in a development copy. Interaction measures the capture response, time to review and editing with recorded samples. A physical microphone and real provider requests need separate checks. The `-Speech` and `-Wording` development suites depend on additional components outside Setup.
 
 Reproduce any failure with the same settings. Keep the first failure and rerun result together, including focus changes or timeouts. For recognition changes, retain the exact dataset, reference count, model, prompt, cleanup and edit totals. Review [the earlier benchmarks](beta/BENCHMARKS.md) and [accuracy test protocol](ACCURACY-BENCHMARK.md) before comparing scores.
 
